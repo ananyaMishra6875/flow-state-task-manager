@@ -28,3 +28,5 @@ captures/
 .DS_Store
 Thumbs.db
 .vscode/
+Project/ca.pem
+Project/ca (2).pem
