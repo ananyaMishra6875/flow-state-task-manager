@@ -25,5 +25,4 @@ def delete(task, connection):
         logger.exception("failed to delete task %s", task[0])
         raise
     finally:
-        connection.close()
         logger.debug("delete finished for item %s", task[0])
