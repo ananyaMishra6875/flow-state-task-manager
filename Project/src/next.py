@@ -27,7 +27,14 @@ def find_next_task(tasks):
 
     # Sort key is a tuple: compare by due date first, then break ties
     # by item name, so the result is deterministic.
-    return min(pending, key=lambda t: (t['due'], t['item'])) if pending else None
+    return min(
+        pending,
+        key=lambda t: (
+            t['due'] is None,
+            t['due'],
+            t['item']
+        )
+    ) if pending else None
 
 
 def next(connection: pymysql.Connection):
