@@ -5,7 +5,7 @@ import pymysql
 import pytest
 from dotenv import load_dotenv
 
-from src import todo
+from src import update as todo
 
 
 load_dotenv()
