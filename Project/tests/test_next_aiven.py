@@ -76,3 +76,11 @@ def test_aiven_same_due_date(db):
     add_task(db, "Apple", "2026-11-05")
 
     assert get_next(db)["item"] == "Apple"
+
+def test_aiven_missing_due_date(db):
+    add_task(db, "Homework", "2026-11-05")
+    add_task(db, "Laundry", None)
+
+    result = get_next(db)
+
+    assert result["item"] == "Homework"
