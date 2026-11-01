@@ -40,26 +40,6 @@ def _connect():
     )
 
 
-def add(task):
-    """Add task, a tuple (item, type, started, due, done).
-
-    Raises ValueError if a task with the same item already exists; the existing task is
-    left unchanged. Items that differ only in case count as the same item.
-    """
-    connection = _connect()
-    try:
-        with connection.cursor() as cursor:
-            # TABLE is a constant, not user input; only values can be placeholders.
-            cursor.execute(
-                f"INSERT INTO {TABLE} (item, type, started, due, done) "
-                "VALUES (%s, %s, %s, %s, %s)",
-                task,
-            )
-        connection.commit()
-    except pymysql.err.IntegrityError:
-        raise ValueError(f"a task with item {task[0]!r} already exists") from None
-    finally:
-        connection.close()
 
 
 def update(task):
