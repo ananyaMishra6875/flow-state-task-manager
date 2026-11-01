@@ -1,0 +1,174 @@
+import os
+from datetime import datetime
+
+import pymysql
+from dotenv import load_dotenv
+from flask import Flask, flash, redirect, render_template, request, url_for
+
+load_dotenv()
+
+# Leave an import commented out until that merge request has been merged.
+# from src.add import add
+# from src.delete import delete
+# from src.update import update
+# from src.today import today
+# from src.tomorrow import tomorrow
+# from src.next import next as next_task   # renamed so it doesn't hide Python's next()
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-me")
+
+FIELDS = ("item", "type", "started", "due", "done")
+
+
+# connections
+
+def connect():
+    """Open a NEW connection to the application database (SE101_DB_* variables)."""
+    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
+    missing = ["SE101_DB_" + n for n in names if not os.environ.get("SE101_DB_" + n)]
+    if missing:
+        raise RuntimeError("Not set in the environment: " + ", ".join(missing))
+
+    host = os.environ["SE101_DB_HOST"]
+    ca = os.environ.get("SE101_DB_CA")
+    if ca:
+        ssl_opts = {"ca": ca}
+    elif host in ("localhost", "127.0.0.1", "::1"):
+        ssl_opts = None   # loopback traffic can't be seen by other machines
+    else:
+        raise RuntimeError(f"SE101_DB_CA is not set, and {host} is not this machine. "
+                           "Download ca.pem and set SE101_DB_CA to its full path.")
+
+    return pymysql.connect(
+        host=host,
+        port=int(os.environ["SE101_DB_PORT"]),
+        user=os.environ["SE101_DB_USER"],
+        password=os.environ["SE101_DB_PASSWORD"],
+        database=os.environ["SE101_DB_NAME"],
+        ssl=ssl_opts,
+        cursorclass=pymysql.cursors.DictCursor,
+    )
+
+
+def with_connection(func, *args):
+    """
+    Call func(*args, connection) on a fresh connection. Only the functions that
+    take a connection (delete, next) go through here; add, update, today and
+    tomorrow open their own. Some functions close the connection themselves, so
+    only close it here if it is still open.
+    """
+    conn = connect()
+    try:
+        return func(*args, conn)
+    finally:
+        if conn.open:
+            conn.close()
+
+
+# helpers
+
+def as_dict(row):
+    """Accept a task as a dict or as an (item, type, started, due, done) tuple."""
+    return row if isinstance(row, dict) else dict(zip(FIELDS, row))
+
+
+def parse_dt(value):
+    """'2026-11-02T14:30' from a datetime-local input -> datetime, or None if blank."""
+    value = (value or "").strip()
+    return datetime.fromisoformat(value) if value else None
+
+
+def now():
+    return datetime.now().replace(microsecond=0)
+
+
+def task_from_form(for_update=False):
+    """Build an (item, type, started, due, done) tuple from the submitted form."""
+    item = request.form.get("item", "").strip()
+    if not item:
+        raise ValueError("item cannot be empty")
+    due = parse_dt(request.form.get("due"))
+    if due is None:
+        raise ValueError("a due date is required")
+    started = parse_dt(request.form.get("started")) or now()
+
+    done = None
+    if for_update and request.form.get("done"):
+        # keep the original finish time if it was already done
+        done = parse_dt(request.form.get("done_at")) or now()
+    return (item, request.form.get("type", "").strip(), started, due, done)
+
+
+def run_action(success, failure, action):
+    """Run action(); show the outcome as a flash message; always redirect home."""
+    try:
+        action()
+        flash(success)
+    except ValueError as error:           # expected: duplicate, unknown item, bad date
+        flash(f"{failure}: {error}")
+    except Exception:                     # unexpected: log it, keep the page working
+        app.logger.exception(failure)
+        flash(f"{failure}: unexpected error (see the server log)")
+    return redirect(url_for("index"))
+
+
+def safe(label, call, empty):
+    """Run call() for the home page; an empty result or a failure must not break it."""
+    try:
+        return call()
+    except ValueError:                    # today(), tomorrow(), next() raise when empty
+        return empty
+    except Exception:
+        app.logger.exception("could not load %s", label)
+        flash(f"Could not load {label}.")
+        return empty
+
+
+@app.template_filter("dt_input")
+def dt_input(value):
+    """Format for <input type="datetime-local">."""
+    return value.strftime("%Y-%m-%dT%H:%M") if isinstance(value, datetime) else (value or "")
+
+
+@app.template_filter("dt_show")
+def dt_show(value):
+    return value.strftime("%Y-%m-%d %H:%M") if isinstance(value, datetime) else (value or "")
+
+
+# routes
+
+@app.route("/")
+def index():
+    tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
+    tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
+    tasks_next = safe("the next task",
+                      lambda: [as_dict(with_connection(next_task))], [])
+    return render_template("index.html", tasks_today=tasks_today,
+                           tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next)
+
+
+@app.route("/add", methods=["POST"])
+def add_task():
+    return run_action("Task added.", "Could not add task",
+                      lambda: add(task_from_form()))
+
+
+@app.route("/update", methods=["POST"])
+def update_task():
+    return run_action("Task updated.", "Could not update task",
+                      lambda: update(task_from_form(for_update=True)))
+
+
+@app.route("/delete", methods=["POST"])
+def delete_task():
+    def action():
+        item = request.form.get("item", "").strip()
+        if not item:
+            raise ValueError("item cannot be empty")
+        with_connection(delete, (item, None, None, None, None))
+    return run_action("Task deleted.", "Could not delete task", action)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

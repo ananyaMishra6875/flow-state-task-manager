@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>To-Do</title>
+  <style>
+    body { font-family: sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem; text-align: left; vertical-align: top; }
+    .flash { background: #eef; border: 1px solid #99c; padding: .5rem; margin: .5rem 0; }
+    form.inline { display: inline; }
+    label { display: block; margin: .3rem 0; }
+  </style>
+</head>
+<body>
+  <h1>To-Do</h1>
+
+  {% for message in get_flashed_messages() %}
+    <div class="flash">{{ message }}</div>
+  {% endfor %}
+
+  <h2>Add a task</h2>
+  <form method="post" action="{{ url_for('add_task') }}">
+    <label>Item <input name="item" required></label>
+    <label>Type <input name="type"></label>
+    <label>Started <input type="datetime-local" name="started"> (blank = now)</label>
+    <label>Due <input type="datetime-local" name="due" required></label>
+    <button type="submit">Add</button>
+  </form>
+
+  {% macro task_table(tasks, empty_text) %}
+    {% if tasks %}
+      <table>
+        <tr><th>Item</th><th>Type</th><th>Due</th><th>Done</th><th>Actions</th></tr>
+        {% for t in tasks %}
+        <tr>
+          <td>{{ t.item }}</td>
+          <td>{{ t.type }}</td>
+          <td>{{ t.due | dt_show }}</td>
+          <td>{{ t.done | dt_show if t.done else "no" }}</td>
+          <td>
+            <details>
+              <summary>Edit</summary>
+              <form method="post" action="{{ url_for('update_task') }}">
+                <input type="hidden" name="item" value="{{ t.item }}">
+                <input type="hidden" name="done_at" value="{{ t.done | dt_input }}">
+                <label>Type <input name="type" value="{{ t.type }}"></label>
+                <label>Started <input type="datetime-local" name="started" value="{{ t.started | dt_input }}"></label>
+                <label>Due <input type="datetime-local" name="due" value="{{ t.due | dt_input }}" required></label>
+                <label><input type="checkbox" name="done" {{ "checked" if t.done }}> Done</label>
+                <button type="submit">Save</button>
+              </form>
+            </details>
+            <form class="inline" method="post" action="{{ url_for('delete_task') }}">
+              <input type="hidden" name="item" value="{{ t.item }}">
+              <button type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p>{{ empty_text }}</p>
+    {% endif %}
+  {% endmacro %}
+
+  <h2>Next</h2>
+  {{ task_table(tasks_next, "Nothing pending.") }}
+
+  <h2>Today</h2>
+  {{ task_table(tasks_today, "Nothing due today.") }}
+
+  <h2>Tomorrow</h2>
+  {{ task_table(tasks_tomorrow, "Nothing due tomorrow.") }}
+</body>
+</html>
