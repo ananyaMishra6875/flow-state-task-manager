@@ -8,6 +8,7 @@ SE101_DB_CA (the full path to the service's ca.pem).
 """
 
 import os
+from datetime import date, datetime, time, timedelta
 
 import pymysql
 from pymysql.constants import CLIENT
@@ -39,7 +40,6 @@ def _connect():
         client_flag=CLIENT.FOUND_ROWS,
     )
 
-
 def add(task):
     """Add task, a tuple (item, type, started, due, done).
 
@@ -58,5 +58,24 @@ def add(task):
         connection.commit()
     except pymysql.err.IntegrityError:
         raise ValueError(f"a task with item {task[0]!r} already exists") from None
+def tomorrow():
+    """Return the unfinished tasks due on tomorrow's date, at any time of day, earliest first.
+
+    "Tomorrow" is the day after today on this computer's clock, not the database server's,
+    which runs on UTC. Ties go to the first item alphabetically. Returns an empty list when
+    nothing is due tomorrow.
+    """
+    start = datetime.combine(date.today() + timedelta(days=1), time.min)
+    end = start + timedelta(days=1)
+    connection = _connect()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT item, type, started, due, done FROM {TABLE} "
+                "WHERE done IS NULL AND due >= %s AND due < %s "
+                "ORDER BY due, item",
+                (start, end),
+            )
+            return list(cursor.fetchall())
     finally:
         connection.close()
