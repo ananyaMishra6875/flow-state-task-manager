@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from dotenv import load_dotenv
 
-from src import todo
+from src import add
 
 load_dotenv()
 
@@ -32,9 +32,9 @@ def database(monkeypatch):
 
     # Give each test its own table, preserving existing tables and records.
     table = "test_add_" + uuid4().hex
-    monkeypatch.setattr(todo, "TABLE", table)
+    monkeypatch.setattr(add, "TABLE", table)
 
-    connection = todo._connect()
+    connection = add._connect()
     try:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -52,7 +52,7 @@ def database(monkeypatch):
     try:
         yield
     finally:
-        connection = todo._connect()
+        connection = add._connect()
         try:
             with connection.cursor() as cursor:
                 cursor.execute(f"DROP TABLE IF EXISTS {table}")
@@ -63,12 +63,12 @@ def database(monkeypatch):
 
 def read_tasks():
     # A fresh connection checks that add() committed its changes.
-    connection = todo._connect()
+    connection = add._connect()
     try:
         with connection.cursor() as cursor:
             cursor.execute(
                 f"SELECT item, type, started, due, done "
-                f"FROM {todo.TABLE} ORDER BY item"
+                f"FROM {add.TABLE} ORDER BY item"
             )
             return cursor.fetchall()
     finally:
@@ -84,7 +84,7 @@ def test_add_saves_all_fields(database):
         datetime(2026, 11, 2, 12, 0),
     )
 
-    todo.add(task)
+    add.add(task)
 
     assert read_tasks() == (task,)
 
@@ -92,7 +92,7 @@ def test_add_saves_all_fields(database):
 def test_add_accepts_quotes_and_missing_dates(database):
     task = ("Read Noor's notes", "school", None, None, None)
 
-    todo.add(task)
+    add.add(task)
 
     assert read_tasks() == (task,)
 
@@ -103,8 +103,8 @@ def test_add_rejects_duplicate_and_preserves_records(
 ):
     original = ("Study", "school", None, None, None)
     other = ("Walk", "personal", None, None, None)
-    todo.add(original)
-    todo.add(other)
+    add.add(original)
+    add.add(other)
 
     duplicate = (
         duplicate_name,
@@ -115,6 +115,6 @@ def test_add_rejects_duplicate_and_preserves_records(
     )
 
     with pytest.raises(ValueError, match="already exists"):
-        todo.add(duplicate)
+        add.add(duplicate)
 
     assert read_tasks() == (original, other)
