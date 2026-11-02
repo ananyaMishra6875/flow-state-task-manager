@@ -15,10 +15,8 @@ from src.tomorrow import tomorrow
 from src.next import next as next_task   # renamed so it doesn't hide Python's next()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-me")
 
 FIELDS = ("item", "type", "started", "due", "done")
-
 
 # connections
 
