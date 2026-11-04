@@ -5,8 +5,9 @@ using Scrum, in GitLab, over four sprints.
 
 ## What you can build
 
-1. **A web-accessible To-Do application.** Evolve the warm-up from Lab 5 into something
-   genuinely usable by someone who is not you.
+1. **A web To-Do application** — used in a browser and run locally, like the Lab 5 warm-up;
+   public hosting is not required. Evolve the warm-up into something genuinely usable by someone
+   who is not you.
 2. **An Android To-Do application.** It can be built and tested entirely on the Android
    emulator; a phone helps for the demo but is not required. See the handbook, §2.6.
 3. **Something you propose.** It must be comparable in scope, and it must be approved
@@ -65,9 +66,23 @@ cannot is a team with a problem, and the marks will say so.
 
 ## Working rules
 
-**Work rotation (implement, test, review).** For each substantial piece of work: one member
-implements, a *different* member writes the tests, a *third* reviews the merge request. This is
-checked mechanically against GitLab metadata across the whole project, not just the warm-up.
+**Work rotation (implement, test, review).** For each substantial piece of work, three different
+members, all on one branch and one merge request:
+
+- the **implementer** writes the code **and its unit tests** --- as you have since Lab 2;
+- the **tester** adds **independent tests**, written from the user story's acceptance criteria
+  rather than from the code: edge cases, error cases, and how it works with the rest of the system;
+- the **reviewer** reads both, and approves before the merge.
+
+**When a tester's test fails**, the tester pushes the failing test and says so in the merge request,
+and the implementer fixes the code on the same branch. Never change or delete someone else's test
+to make it pass without agreeing it in the merge request; if a test turns out to be wrong, its
+author fixes it. Over the project, every member takes each of the three roles at least once. This
+is checked against GitLab metadata: the tester is credited for test commits on a merge request
+where they did not also write the code.
+
+*(This differs from Lab 5, where the tester wrote all the tests. Writing code without its unit
+tests is not a habit worth keeping.)*
 
 **Scrum roles.** Each sprint, one member is **product owner** (orders the backlog, speaks for the
 user, accepts or rejects finished work) and a different member is **Scrum master** (runs sprint
