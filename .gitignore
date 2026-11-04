@@ -30,3 +30,6 @@ Thumbs.db
 .vscode/
 Project/ca.pem
 Project/ca (2).pem
+
+# Obsidian vault settings (instructor's local editor)
+.obsidian/
