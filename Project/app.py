@@ -101,12 +101,15 @@ def run_action(success, failure, action):
     """Run action(); show the outcome as a flash message; always redirect home."""
     try:
         action()
-        flash(success)
+        # flash(success)
+        app.logger.info(success)
     except ValueError as error:           # expected: duplicate, unknown item, bad date
-        flash(f"{failure}: {error}")
+        # flash(f"{failure}: {error}")
+        app.logger.warning("%s: %s", failure, error)
+
     except Exception:                     # unexpected: log it, keep the page working
         app.logger.exception(failure)
-        flash(f"{failure}: unexpected error (see the server log)")
+        # flash(f"{failure}: unexpected error (see the server log)")
     return redirect(url_for("index"))
 
 
@@ -118,7 +121,7 @@ def safe(label, call, empty):
         return empty
     except Exception:
         app.logger.exception("could not load %s", label)
-        flash(f"Could not load {label}.")
+        # flash(f"Could not load {label}.")
         return empty
 
 
