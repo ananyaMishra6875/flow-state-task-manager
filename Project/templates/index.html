@@ -55,6 +55,12 @@
               <input type="hidden" name="item" value="{{ t.item }}">
               <button type="submit">Delete</button>
             </form>
+            {% if not t.done %}
+            <form class="inline" method="post" action="{{ url_for('complete_task') }}">
+              <input type="hidden" name="item" value="{{ t.item }}">
+              <button type="submit">Mark complete</button>
+            </form>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}

@@ -101,15 +101,12 @@ def run_action(success, failure, action):
     """Run action(); show the outcome as a flash message; always redirect home."""
     try:
         action()
-        # flash(success)
-        app.logger.info(success)
+        flash(success)
     except ValueError as error:           # expected: duplicate, unknown item, bad date
-        # flash(f"{failure}: {error}")
-        app.logger.warning("%s: %s", failure, error)
-
+        flash(f"{failure}: {error}")
     except Exception:                     # unexpected: log it, keep the page working
         app.logger.exception(failure)
-        # flash(f"{failure}: unexpected error (see the server log)")
+        flash(f"{failure}: unexpected error (see the server log)")
     return redirect(url_for("index"))
 
 
@@ -121,7 +118,7 @@ def safe(label, call, empty):
         return empty
     except Exception:
         app.logger.exception("could not load %s", label)
-        # flash(f"Could not load {label}.")
+        flash(f"Could not load {label}.")
         return empty
 
 
@@ -169,6 +166,43 @@ def delete_task():
         with_connection(delete, (item, None, None, None, None))
     return run_action("Task deleted.", "Could not delete task", action)
 
+@app.route("/complete", methods=["POST"])
+def complete_task():
+    def action():
+        item = request.form.get("item", "").strip()
+        if not item:
+            raise ValueError("item cannot be empty")
+
+        connection = connect()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT item, type, started, due, done "
+                    "FROM ToDoData WHERE item = %s",
+                    (item,),
+                )
+                task = cursor.fetchone()
+        finally:
+            connection.close()
+
+        if task is None:
+            raise ValueError("a task with that item does not exist")
+
+        update(
+            (
+                task["item"],
+                task["type"],
+                task["started"],
+                task["due"],
+                datetime.now().replace(microsecond=0),
+            )
+        )
+
+    return run_action(
+        "Great job! You did it! Task completed.",
+        "Could not complete task",
+        action,
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
