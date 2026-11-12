@@ -135,6 +135,38 @@ def dt_input(value):
 def dt_show(value):
     return value.strftime("%Y-%m-%d %H:%M") if isinstance(value, datetime) else (value or "")
 
+def format_countdown(due, current=None):
+    """Time left until task is due"""
+    if not isinstance(due, datetime):
+        return ""
+    seconds = int((due - (current or datetime.now())).total_seconds())
+    overdue = seconds < 0
+    seconds = abs(seconds)
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+
+    parts = []
+    if days:
+        parts.append(f"{days}d")
+    if days or hours:
+        parts.append(f"{hours}h")
+    if days or hours or minutes:
+        parts.append(f"{minutes}m")
+    parts.append(f"{secs}s")
+    text = " ".join(parts)
+    return f"overdue by {text}" if overdue else f"{text} left"
+
+@app.template_filter("countdown")
+def countdown(value):
+    return format_countdown(value)
+
+
+@app.template_filter("dt_iso")
+def dt_iso(value):
+    """ISO text the browser's JavaScript can read, e.g. 2026-11-02T14:30:00."""
+    return value.strftime("%Y-%m-%dT%H:%M:%S") if isinstance(value, datetime) else ""
+
 
 # routes
 

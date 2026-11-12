@@ -10,6 +10,7 @@
     .flash { background: #eef; border: 1px solid #99c; padding: .5rem; margin: .5rem 0; }
     form.inline { display: inline; }
     label { display: block; margin: .3rem 0; }
+    .overdue { color: #b00020; font-weight: bold;}
   </style>
 </head>
 <body>
@@ -38,6 +39,11 @@
           <td>{{ t.type }}</td>
           <td>{{ t.due | dt_show }}</td>
           <td>{{ t.done | dt_show if t.done else "no" }}</td>
+          <td>
+            {% if t.done %}done{% else %}
+            <span class="countdown" data-due="{{ t.due | dt_iso }}">{{ t.due | countdown }}</span>
+            {% endif %}
+          </td>
           <td>
             <details>
               <summary>Edit</summary>
@@ -72,5 +78,39 @@
 
   <h2>Tomorrow</h2>
   {{ task_table(tasks_tomorrow, "Nothing due tomorrow.") }}
+
+    <script>
+  // Live countdown: the server prints the first value, this keeps it ticking.
+  function formatCountdown(ms) {
+    let seconds = Math.trunc(ms / 1000);
+    const overdue = seconds < 0;
+    seconds = Math.abs(seconds);
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    const parts = [];
+    if (days) parts.push(days + "d");
+    if (days || hours) parts.push(hours + "h");
+    if (days || hours || minutes) parts.push(minutes + "m");
+    parts.push(secs + "s");
+    const text = parts.join(" ");
+    return { text: overdue ? "overdue by " + text : text + " left", overdue: overdue };
+  }
+
+  function tick() {
+    document.querySelectorAll(".countdown").forEach(function (el) {
+      const due = new Date(el.dataset.due);
+      if (isNaN(due)) return;               // keep the server's text
+      const result = formatCountdown(due - new Date());
+      el.textContent = result.text;
+      el.classList.toggle("overdue", result.overdue);
+    });
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+
 </body>
 </html>
