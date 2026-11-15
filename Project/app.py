@@ -123,6 +123,13 @@ def safe(label, call, empty):
         return empty
 
 
+def filter_tasks(tasks, tag):
+    """Return tasks whose category matches tag, or all tasks when tag is empty."""
+    if not tag:
+        return tasks
+    return [task for task in tasks if task.get("type") == tag]
+
+
 @app.template_filter("dt_input")
 def dt_input(value):
     """Format for <input type="datetime-local">."""
@@ -170,12 +177,21 @@ def dt_iso(value):
 
 @app.route("/")
 def index():
+    tag = request.args.get("tag", "").strip()
     tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
     tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
     tasks_next = safe("the next task",
                       lambda: [as_dict(with_connection(next_task))], [])
+
+    all_tasks = tasks_today + tasks_tomorrow + tasks_next
+    tags = sorted({task["type"] for task in all_tasks if task.get("type")})
+    tasks_today = filter_tasks(tasks_today, tag)
+    tasks_tomorrow = filter_tasks(tasks_tomorrow, tag)
+    tasks_next = filter_tasks(tasks_next, tag)
+
     return render_template("index.html", tasks_today=tasks_today,
-                           tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next)
+                           tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
+                           tags=tags, selected_tag=tag)
 
 
 @app.route("/add", methods=["POST"])
