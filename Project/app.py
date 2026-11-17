@@ -1,4 +1,5 @@
 import os
+import calendar
 from datetime import datetime
 
 import pymysql
@@ -16,7 +17,6 @@ from src.next import next as next_task   # renamed so it doesn't hide Python's n
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY")
-
 FIELDS = ("item", "type", "started", "due", "done")
 
 # connections
@@ -168,6 +168,33 @@ def dt_iso(value):
 
 # routes
 
+@app.route("/calendar")
+def calendar_view():
+    current = datetime.now()
+    year = current.year
+    month = current.month
+
+    weeks = calendar.monthcalendar(year, month)
+
+    connection = connect()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT item, type, started, due, done FROM ToDoData "
+                "WHERE YEAR(due) = %s AND MONTH(due) = %s",
+                (year, month),
+            )
+            tasks = cursor.fetchall()
+    finally:
+        connection.close()
+    
+    return render_template(
+        "calendar.html",
+        year=year,
+        month=month,
+        weeks=weeks,
+        tasks=tasks,
+    )
 @app.route("/")
 def index():
     tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])

@@ -15,7 +15,7 @@
 </head>
 <body>
   <h1>To-Do</h1>
-
+  <a href="{{ url_for('calendar_view') }}">View Calendar</a>
   {% for message in get_flashed_messages() %}
     <div class="flash">{{ message }}</div>
   {% endfor %}

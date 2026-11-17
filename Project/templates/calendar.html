@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendar</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 15px;
+            text-align: left;
+            height: 70px;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #f0f0f0;
+        }
+
+        .task {
+            background-color: #e8f0fe;
+            padding: 5px;
+            margin-top: 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ month }}/{{ year }}</h1>
+
+    <table>
+        <tr>
+            <th>Mon</th>
+            <th>Tue</th>
+            <th>Wed</th>
+            <th>Thu</th>
+            <th>Fri</th>
+            <th>Sat</th>
+            <th>Sun</th>
+        </tr>
+
+        {% for week in weeks %}
+        <tr>
+            {% for day in week %}
+            <td>
+                {% if day != 0 %}
+                    <strong>{{ day }}</strong>
+
+                    {% for task in tasks %}
+                        {% if task.due.year == year and task.due.month == month and task.due.day == day %}
+                            <div class="task">
+                                {{ task.item }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
