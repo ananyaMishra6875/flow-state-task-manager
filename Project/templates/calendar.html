@@ -22,8 +22,11 @@
             background-color: #f0f0f0;
         }
 
+        nav { display: flex; gap: 1rem; margin-bottom: 1rem; }
+        nav a { border: 1px solid #aaa; border-radius: 4px; padding: .4rem .7rem; }
+
         .task {
-            background-color: #e8f0fe;
+            color: #18212c;
             padding: 5px;
             margin-top: 5px;
             border-radius: 4px;
@@ -32,6 +35,15 @@
 </head>
 <body>
     <h1>{{ month }}/{{ year }}</h1>
+
+    <nav aria-label="Calendar months">
+        {% if previous %}
+        <a rel="prev" href="{{ url_for('calendar_view', year=previous.year, month=previous.month) }}">Previous month</a>
+        {% endif %}
+        {% if following %}
+        <a rel="next" href="{{ url_for('calendar_view', year=following.year, month=following.month) }}">Next month</a>
+        {% endif %}
+    </nav>
 
     <table>
         <tr>
@@ -53,8 +65,9 @@
 
                     {% for task in tasks %}
                         {% if task.due.year == year and task.due.month == month and task.due.day == day %}
-                            <div class="task">
+                            <div class="task" style="background-color: {{ task.type | tag_colour }}">
                                 {{ task.item }}
+                                {% if task.type and task.type.strip() %}<small>({{ task.type.strip() }})</small>{% endif %}
                             </div>
                         {% endif %}
                     {% endfor %}
