@@ -20,7 +20,7 @@ TABLE = "ToDoData"
 # Most important first. Each level has its own colour.
 PRIORITY_LEVELS = ("High", "Medium", "Low")
 PRIORITY_COLOURS = {
-    "High": "#c62828",     # red
+    "High": "#b00200",     # red
     "Medium": "#e65100",   # orange
     "Low": "#2e7d32",      # green
 }
