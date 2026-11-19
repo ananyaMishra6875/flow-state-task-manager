@@ -13,6 +13,7 @@ from src.update import update
 from src.today import today
 from src.tomorrow import tomorrow
 from src.next import next as next_task   # renamed so it doesn't hide Python's next()
+from src.category import category_colour, category_key, category_label, known_categories
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY")
@@ -122,7 +123,6 @@ def safe(label, call, empty):
         flash(f"Could not load {label}.")
         return empty
 
-
 @app.template_filter("dt_input")
 def dt_input(value):
     """Format for <input type="datetime-local">."""
@@ -159,6 +159,10 @@ def format_countdown(due, current=None):
 def countdown(value):
     return format_countdown(value)
 
+# category badges: {{ t.type | category_colour }} etc. in the template
+app.add_template_filter(category_colour, "category_colour")
+app.add_template_filter(category_label, "category_label")
+app.add_template_filter(category_key, "category_key")
 
 @app.template_filter("dt_iso")
 def dt_iso(value):
@@ -174,8 +178,10 @@ def index():
     tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
     tasks_next = safe("the next task",
                       lambda: [as_dict(with_connection(next_task))], [])
+    categories = known_categories(tasks_today + tasks_tomorrow + tasks_next)
     return render_template("index.html", tasks_today=tasks_today,
-                           tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next)
+                           tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
+                           categories=categories)
 
 
 @app.route("/add", methods=["POST"])
