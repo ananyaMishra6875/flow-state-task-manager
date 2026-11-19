@@ -74,7 +74,7 @@
 					<select name="priority">
 						<option value="">No priority</option>
 						{% for level in PRIORITY_LEVELS %}
-							<option value="{{ level }}">{{ "selected" if t.priority == level }}</option>
+						<option value="{{ level }}" {% if t.priority == level %}selected{% endif %}>{{ level }}</option>
 						{% endfor %}
 					</select>
 				</label>
