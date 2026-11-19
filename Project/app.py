@@ -27,6 +27,9 @@ app.add_template_filter(priority_label, "priority_label")
 
 FIELDS = ("item", "type", "started", "due", "done", "priority")
 
+PRIORITY_RANK = {level: idx for idx, level in enumerate(PRIORITY_LEVELS)}
+NO_PRIORITY_RANK = len(PRIORITY_LEVELS)
+
 # connections
 
 def connect():
@@ -174,6 +177,34 @@ def dt_iso(value):
     return value.strftime("%Y-%m-%dT%H:%M:%S") if isinstance(value, datetime) else ""
 
 
+def _priority_sort_key(task: dict[str, Any]) -> tuple[int, str]:
+    level = normalise_priority(task.get("priority")) if task.get("priority") is not None else None
+    rank = PRIORITY_RANK.get(level, NO_PRIORITY_RANK) if level else NO_PRIORITY_RANK
+    return (rank, str(task.get("item", "")))
+
+
+def _due_sort_key(task: dict[str, Any]) -> tuple[int, float]:
+    due = task.get("due")
+    if isinstance(due, datetime):
+        # Group by (date, timestamp) so identical timestamps or same-day ties
+        # resolve cleanly through _priority_sort_key.
+        return (0, due.timestamp())
+    # Tasks without a due datetime sort after dated ones and order by priority.
+    return (1, 0.0)
+
+
+def sort_tasks_by_due_and_priority(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Order tasks by due time, breaking ties (same time or missing due time) by priority."""
+    return sorted(
+        tasks,
+        key=lambda t: (
+            _due_sort_key(t)[0],
+            _due_sort_key(t)[1],
+            *_priority_sort_key(t),
+        ),
+    )
+
+
 # routes
 
 @app.route("/")
@@ -186,6 +217,9 @@ def index():
     for tasks in (tasks_today, tasks_tomorrow, tasks_next):
         for task in tasks:
             task["priority"] = priorities.get(task["item"])
+    tasks_today = sort_tasks_by_due_and_priority(tasks_today)
+    tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
+    tasks_next = sort_tasks_by_due_and_priority(tasks_next)
     return render_template("index.html", tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next)
 
