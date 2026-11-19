@@ -239,4 +239,4 @@ The application will pass final acceptance when:
 - The performance requirement is met.
 - The usability requirement is met.
 - Required regression tests pass.
-- Remaining medium- and low-severity defects are
+- Remaining medium- and low-severity defects are flagged and addressed dependent on severity
