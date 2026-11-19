@@ -39,7 +39,7 @@ def database(monkeypatch):
                 f"CREATE TABLE {table} ("
                 "item VARCHAR(255) PRIMARY KEY, "
                 "type VARCHAR(255), "
-                "started DATETIME, due DATETIME, done DATETIME)"
+                "started DATETIME, due DATETIME, done DATETIME, priority VARCHAR(10) NULL)"
             )
         connection.commit()
     finally:

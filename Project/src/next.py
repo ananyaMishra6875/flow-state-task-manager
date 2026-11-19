@@ -4,6 +4,12 @@ import pymysql
 
 logger = logging.getLogger(__name__)
 
+PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+def get_priority_rank(value):
+    if not value:
+        return len(PRIORITY_ORDER)
+    return PRIORITY_ORDER.get(str(value).strip().lower(), len(PRIORITY_ORDER))
 
 def find_next_task(tasks):
     """
@@ -11,7 +17,7 @@ def find_next_task(tasks):
 
     Args:
         tasks: An iterable of task dicts, each with the keys
-            'item', 'type', 'started', 'due', and 'done'
+            'item', 'type', 'started', 'due', 'priority' and 'done'
             (the row format returned by a DictCursor).
 
     Returns:
@@ -26,13 +32,14 @@ def find_next_task(tasks):
     pending = [t for t in tasks if t['done'] is None]
 
     # Sort key is a tuple: compare by due date first, then break ties
-    # by item name, so the result is deterministic.
+    # by priority
     return min(
         pending,
         key=lambda t: (
             t['due'] is None,
             t['due'],
-            t['item']
+            get_priority_rank(t.get('priority')),
+            str(t.get('item', '')).lower(),
         )
     ) if pending else None
 
@@ -58,7 +65,7 @@ def next(connection: pymysql.Connection):
     # Load every row; the earliest pending one is chosen in Python
     # by find_next_task rather than in SQL.
     with connection.cursor() as cursor:
-        cursor.execute("SELECT item, type, started, due, done FROM ToDoData")
+        cursor.execute("SELECT item, type, started, due, priority, done FROM ToDoData")
         rows = cursor.fetchall()
         logger.debug("fetching rows from table")
 

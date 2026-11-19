@@ -16,7 +16,7 @@ import pytest
 from src import today as today_module
 
 needs_db = pytest.mark.skipif(
-    os.environ.get("SE101_NO_DB"),
+    os.environ.get("SE101_NO_DB"), # type: ignore
     reason="no database available in this environment",
 )
 
@@ -68,7 +68,7 @@ def _execute(sql, args=None, many=False):
     connection = _real_connect()
     try:
         with connection.cursor() as cursor:
-            (cursor.executemany if many else cursor.execute)(sql, args)
+            (cursor.executemany if many else cursor.execute)(sql, args) # type: ignore
             rows = cursor.fetchall()
         connection.commit()
         return rows
@@ -86,7 +86,8 @@ def table(monkeypatch):
         "  type VARCHAR(255),"
         "  started DATETIME,"
         "  due DATETIME,"
-        "  done DATETIME"
+        "  done DATETIME,"
+        "  priority VARCHAR(10) NULL"
         ")"
     )
     monkeypatch.setattr(today_module, "connect", lambda: _TestTableConnection(_real_connect()))

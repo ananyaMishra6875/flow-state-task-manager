@@ -71,7 +71,8 @@ def create_table(connect: pymysql.Connection):
         "type VARCHAR(255), " \
         "started DATETIME, " \
         "due DATETIME, " \
-        "done DATETIME);")
+        "done DATETIME, " \
+		"priority VARCHAR(10) NULL);")
 
 @needs_db
 def test_delete_existing_task(connect, clear):

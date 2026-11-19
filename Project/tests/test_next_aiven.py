@@ -34,7 +34,8 @@ def db():
                     type VARCHAR(255),
                     started DATETIME,
                     due DATETIME,
-                    done DATETIME
+                    done DATETIME,
+                    priority WARCHAR(10) NULL
                 )
             """)
         yield connection

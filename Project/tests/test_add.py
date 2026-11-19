@@ -43,7 +43,8 @@ def database(monkeypatch):
                 "type VARCHAR(255), "
                 "started DATETIME, "
                 "due DATETIME, "
-                "done DATETIME)"
+                "done DATETIME, "
+				"priority VARCHAR(10) NULL);"
             )
         connection.commit()
     finally:
