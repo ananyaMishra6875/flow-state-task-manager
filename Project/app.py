@@ -135,6 +135,14 @@ def safe(label, call, empty):
         flash(f"Could not load {label}.")
         return empty
 
+
+def filter_tasks(tasks, tag):
+    """Return tasks whose category matches tag, or all tasks when tag is empty."""
+    if not tag:
+        return tasks
+    return [task for task in tasks if task.get("type") == tag]
+
+
 @app.template_filter("dt_input")
 def dt_input(value):
     """Format for <input type="datetime-local">."""
@@ -268,6 +276,7 @@ def calendar_view():
 
 @app.route("/")
 def index():
+    tag = request.args.get("tag", "").strip()
     tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
     tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
     tasks_next = safe("the next task",
@@ -280,9 +289,16 @@ def index():
     tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
     tasks_next = sort_tasks_by_due_and_priority(tasks_next)
     categories = known_categories(tasks_today + tasks_tomorrow + tasks_next)
+
+    all_tasks = tasks_today + tasks_tomorrow + tasks_next
+    tags = sorted({task["type"] for task in all_tasks if task.get("type")})
+    tasks_today = filter_tasks(tasks_today, tag)
+    tasks_tomorrow = filter_tasks(tasks_tomorrow, tag)
+    tasks_next = filter_tasks(tasks_next, tag)
+
     return render_template("index.html", tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
-                           categories=categories)
+                           tags=tags, selected_tag=tag)
 
 
 @app.route("/add", methods=["POST"])
