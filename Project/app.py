@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 
 import pymysql
+from typing import Any
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
 
@@ -13,11 +14,18 @@ from src.update import update
 from src.today import today
 from src.tomorrow import tomorrow
 from src.next import next as next_task   # renamed so it doesn't hide Python's next()
+from src.priority import (PRIORITY_LEVELS, normalise_priority, priority_colour,
+                          priority_label, set_priority, get_priorities)
+
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY")
 
-FIELDS = ("item", "type", "started", "due", "done")
+app.jinja_env.globals["PRIORITY_LEVELS"] = PRIORITY_LEVELS
+app.add_template_filter(priority_colour, "priority_colour")
+app.add_template_filter(priority_label, "priority_label")
+
+FIELDS = ("item", "type", "started", "due", "done", "priority")
 
 # connections
 
@@ -66,7 +74,7 @@ def with_connection(func, *args):
 
 # helpers
 
-def as_dict(row):
+def as_dict(row: Any) -> dict[str, Any]:
     """Accept a task as a dict or as an (item, type, started, due, done) tuple."""
     return row if isinstance(row, dict) else dict(zip(FIELDS, row))
 
@@ -174,20 +182,33 @@ def index():
     tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
     tasks_next = safe("the next task",
                       lambda: [as_dict(with_connection(next_task))], [])
+    priorities = safe("priorities", get_priorities, {})
+    for tasks in (tasks_today, tasks_tomorrow, tasks_next):
+        for task in tasks:
+            task["priority"] = priorities.get(task["item"])
     return render_template("index.html", tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next)
 
 
 @app.route("/add", methods=["POST"])
 def add_task():
-    return run_action("Task added.", "Could not add task",
-                      lambda: add(task_from_form()))
+    def action():   # in add_task
+        priority = normalise_priority(request.form.get("priority"))   # a bad value saves nothing
+        task = task_from_form()
+        add(task)
+        if priority:
+            set_priority(task[0], priority)
+    return run_action("Task added.", "Could not add task", action)
 
 
 @app.route("/update", methods=["POST"])
 def update_task():
-    return run_action("Task updated.", "Could not update task",
-                      lambda: update(task_from_form(for_update=True)))
+    def action():   # in update_task
+        priority = normalise_priority(request.form.get("priority"))
+        task = task_from_form(for_update=True)
+        update(task)
+        set_priority(task[0], priority)       # blank clears the priority
+    return run_action("Task updated.", "Could not update task", action)
 
 
 @app.route("/delete", methods=["POST"])
