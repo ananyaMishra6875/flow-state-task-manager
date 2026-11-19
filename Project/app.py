@@ -1,9 +1,10 @@
 import os
-from datetime import datetime
+import calendar
+from datetime import date, datetime, timedelta
 
 import pymysql
 from dotenv import load_dotenv
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, url_for
 
 load_dotenv()
 
@@ -13,10 +14,10 @@ from src.update import update
 from src.today import today
 from src.tomorrow import tomorrow
 from src.next import next as next_task   # renamed so it doesn't hide Python's next()
+from src.category import category_colour, category_key, category_label, known_categories
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY")
-
 FIELDS = ("item", "type", "started", "due", "done")
 
 # connections
@@ -166,6 +167,10 @@ def format_countdown(due, current=None):
 def countdown(value):
     return format_countdown(value)
 
+# category badges: {{ t.type | category_colour }} etc. in the template
+app.add_template_filter(category_colour, "category_colour")
+app.add_template_filter(category_label, "category_label")
+app.add_template_filter(category_key, "category_key")
 
 @app.template_filter("dt_iso")
 def dt_iso(value):
@@ -174,6 +179,60 @@ def dt_iso(value):
 
 
 # routes
+
+TAG_COLOURS = ("#dbeafe", "#dcfce7", "#fef3c7", "#fce7f3", "#ede9fe", "#cffafe")
+
+
+@app.template_filter("tag_colour")
+def tag_colour(tag):
+    """Pick a repeatable background colour for a task category."""
+    name = (tag or "").strip().casefold()
+    if not name:
+        return "#e5e7eb"
+    total = sum(ord(letter) for letter in name)
+    return TAG_COLOURS[total % len(TAG_COLOURS)]
+
+
+@app.route("/calendar")
+def calendar_view():
+    current = datetime.now()
+    if "year" in request.args or "month" in request.args:
+        year = request.args.get("year", type=int)
+        month = request.args.get("month", type=int)
+        if year is None or month is None or not (1 <= year <= 9999 and 1 <= month <= 12):
+            abort(400, "Please provide a valid calendar year and month.")
+    else:
+        year, month = current.year, current.month
+
+    first_day = date(year, month, 1)
+    last_day = date(year, month, calendar.monthrange(year, month)[1])
+    previous = first_day - timedelta(days=1) if first_day > date.min else None
+    following = last_day + timedelta(days=1) if last_day < date.max else None
+
+    weeks = calendar.monthcalendar(year, month)
+
+    connection = connect()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT item, type, started, due, done FROM ToDoData "
+                "WHERE YEAR(due) = %s AND MONTH(due) = %s",
+                (year, month),
+            )
+            tasks = cursor.fetchall()
+    finally:
+        connection.close()
+    
+    return render_template(
+        "calendar.html",
+        year=year,
+        month=month,
+        previous=previous,
+        following=following,
+        weeks=weeks,
+        tasks=tasks,
+    )
+
 
 @app.route("/")
 def index():

@@ -154,7 +154,7 @@ A category groups related tasks and provides a consistent visual colour.
 | Category name | Label used to organize tasks |
 | Category colour | Colour used to distinguish tasks visually |
 
-Category names are currently represented by the task's `type` field. The team will determine how category colours are stored when implementing the category feature.
+Category names are stored in the task's `type` field. Category colours are not stored: each colour is worked out from the category name (ignoring case and surrounding spaces) using a fixed palette in `src/category.py`, so a category always has the same colour. Tasks without a category are shown as "Uncategorized" in grey.
 
 ### Relationships and Constraints
 

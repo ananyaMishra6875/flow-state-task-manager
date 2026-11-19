@@ -11,6 +11,9 @@
     form.inline { display: inline; }
     label { display: block; margin: .3rem 0; }
     .overdue { color: #b00020; font-weight: bold;}
+    .category { display: inline-block; padding: .1rem .5rem; border-radius: 1rem;
+                color: #111; white-space: nowrap; }
+    .category.none { font-style: italic; }
   </style>
 </head>
 <body>
@@ -31,6 +34,7 @@
     <button type="submit">Apply filter</button>
   </form>
 
+  <a href="{{ url_for('calendar_view') }}">View Calendar</a>
   {% for message in get_flashed_messages() %}
     <div class="flash">{{ message }}</div>
   {% endfor %}
@@ -38,20 +42,26 @@
   <h2>Add a task</h2>
   <form method="post" action="{{ url_for('add_task') }}">
     <label>Item <input name="item" required></label>
-    <label>Type <input name="type"></label>
+    <label>Category <input name="type" list="categories" placeholder="e.g. school"></label> 
     <label>Started <input type="datetime-local" name="started"> (blank = now)</label>
     <label>Due <input type="datetime-local" name="due" required></label>
     <button type="submit">Add</button>
+    <datalist id="categories">
+    {% for c in categories %}<option value="{{ c }}">{% endfor %}
+    </datalist>
   </form>
 
   {% macro task_table(tasks, empty_text) %}
     {% if tasks %}
       <table>
-        <tr><th>Item</th><th>Type</th><th>Due</th><th>Done</th><th>Actions</th></tr>
-        {% for t in tasks %}
+        <tr><th>Item</th><th>Category</th><th>Due</th><th>Done</th><th>Countdown</th><th>Actions</th></tr>        
+          {% for t in tasks %}
         <tr>
           <td>{{ t.item }}</td>
-          <td>{{ t.type }}</td>
+          <td>
+            <span class="category{{ ' none' if not (t.type | category_key) }}"
+                  style="background: {{ t.type | category_colour }}">{{ t.type | category_label }}</span>
+          </td>
           <td>{{ t.due | dt_show }}</td>
           <td>{{ t.done | dt_show if t.done else "no" }}</td>
           <td>
@@ -65,8 +75,8 @@
               <form method="post" action="{{ url_for('update_task') }}">
                 <input type="hidden" name="item" value="{{ t.item }}">
                 <input type="hidden" name="done_at" value="{{ t.done | dt_input }}">
-                <label>Type <input name="type" value="{{ t.type }}"></label>
-                <label>Started <input type="datetime-local" name="started" value="{{ t.started | dt_input }}"></label>
+                <label>Category <input name="type" list="categories" value="{{ t.type or '' }}"></label>
+                <label>Started <input type="datetime-local" name="started" value="{{ t.started | dt_input }}"></label>                
                 <label>Due <input type="datetime-local" name="due" value="{{ t.due | dt_input }}" required></label>
                 <label><input type="checkbox" name="done" {{ "checked" if t.done }}> Done</label>
                 <button type="submit">Save</button>
