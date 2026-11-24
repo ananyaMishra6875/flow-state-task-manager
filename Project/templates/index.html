@@ -127,6 +127,11 @@
     {% endif %}
   {% endmacro %}
 
+  <section id="overdue">
+    <h2>Overdue</h2>
+    {{ task_table(tasks_overdue, "No overdue tasks.") }}
+  </section>
+
   <h2>Next</h2>
   {{ task_table(tasks_next, "Nothing pending.") }}
 

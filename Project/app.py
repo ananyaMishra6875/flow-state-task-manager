@@ -14,7 +14,8 @@ from src.delete import delete
 from src.update import update
 from src.today import today
 from src.tomorrow import tomorrow
-from src.next import next as next_task   # renamed so it doesn't hide Python's next()
+from src.next import next as next_task
+from src.overdue import overdue   # renamed so it doesn't hide Python's next()
 from src.category import category_colour, category_key, category_label, known_categories
 from src.priority import (PRIORITY_LEVELS, normalise_priority, priority_colour,
                           priority_label, set_priority, get_priorities)
@@ -276,6 +277,7 @@ def calendar_view():
 
 @app.route("/")
 def index():
+    tasks_overdue = safe("overdue tasks", lambda: [as_dict(t) for t in with_connection(overdue, now())], [])
     tag = request.args.get("tag", "").strip()
     tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
     tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
@@ -296,7 +298,7 @@ def index():
     tasks_tomorrow = filter_tasks(tasks_tomorrow, tag)
     tasks_next = filter_tasks(tasks_next, tag)
 
-    return render_template("index.html", tasks_today=tasks_today,
+    return render_template("index.html", tasks_overdue=tasks_overdue, tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
                            tags=tags, selected_tag=tag)
 
