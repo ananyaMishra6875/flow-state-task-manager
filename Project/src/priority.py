@@ -10,10 +10,9 @@ SE101_DB_HOST, SE101_DB_PORT, SE101_DB_USER, SE101_DB_PASSWORD, SE101_DB_NAME an
 SE101_DB_CA (the full path to the service's ca.pem).
 """
 
-import os
-
 import pymysql
-from pymysql.constants import CLIENT
+
+from src.database import connect
 
 TABLE = "ToDoData"
 
@@ -69,41 +68,7 @@ def priority_label(value):
         return NO_PRIORITY_LABEL
 
 
-def _connect():
-    """Open a connection using the details in the environment.
-
-    Raises RuntimeError naming any setting that is missing, before trying to connect.
-    A server on this machine may be used without SE101_DB_CA; any other server may not.
-    """
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
-    missing = ["SE101_DB_" + name for name in names if not os.environ.get("SE101_DB_" + name)]
-    if missing:
-        raise RuntimeError("not set in the environment: " + ", ".join(missing))
-
-    host = os.environ["SE101_DB_HOST"]
-    ca = os.environ.get("SE101_DB_CA")
-    if ca:
-        ssl_options = {"ca": ca}
-    elif host in ("localhost", "127.0.0.1", "::1"):
-        ssl_options = None
-    else:
-        raise RuntimeError(f"SE101_DB_CA is not set, and {host} is not this machine")
-
-    return pymysql.connect(
-        host=host,
-        port=int(os.environ["SE101_DB_PORT"]),
-        user=os.environ["SE101_DB_USER"],
-        password=os.environ["SE101_DB_PASSWORD"],
-        database=os.environ["SE101_DB_NAME"],
-        ssl=ssl_options,
-        # Count the rows an UPDATE matched, not just the ones it changed, so saving the
-        # priority a task already has is not mistaken for a task that does not exist.
-        client_flag=CLIENT.FOUND_ROWS,
-        cursorclass=pymysql.cursors.DictCursor,
-    )
-
-
-def set_priority(item, priority):
+def set_priority(item, priority, connection=None):
     """Save the priority of the task whose item is `item`. None or blank clears it.
 
     Raises ValueError if the priority is not a known level (nothing is saved) or if
@@ -111,7 +76,12 @@ def set_priority(item, priority):
     """
     level = normalise_priority(priority)   # check before touching the database
 
-    connection = _connect()
+    owns_connection = connection is None
+    if owns_connection:
+        connection = connect(
+            cursorclass=pymysql.cursors.DictCursor,
+            found_rows=True,
+        )
     try:
         with connection.cursor() as cursor:
             # TABLE is a constant, not user input; only values can be placeholders.
@@ -126,15 +96,19 @@ def set_priority(item, priority):
         connection.rollback()
         raise
     finally:
-        connection.close()
+        if owns_connection:
+            connection.close()
 
 
-def get_priorities():
+def get_priorities(connection=None):
     """Return {item: priority} for every task; the priority is None if it has none."""
-    connection = _connect()
+    owns_connection = connection is None
+    if owns_connection:
+        connection = connect(cursorclass=pymysql.cursors.DictCursor)
     try:
         with connection.cursor() as cursor:
             cursor.execute(f"SELECT item, priority FROM {TABLE}")
             return {row["item"]: row["priority"] for row in cursor.fetchall()}
     finally:
-        connection.close()
+        if owns_connection:
+            connection.close()
