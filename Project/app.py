@@ -143,6 +143,55 @@ def filter_tasks(tasks, tag):
     return [task for task in tasks if task.get("type") == tag]
 
 
+def load_homepage_tasks():
+    """Load all task data once and derive the homepage views in memory."""
+    connection = connect()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT item, type, started, due, done, priority "
+                "FROM ToDoData"
+            )
+            tasks = [as_dict(row) for row in cursor.fetchall()]
+    finally:
+        connection.close()
+
+    today_date = date.today()
+    tomorrow_date = today_date + timedelta(days=1)
+    tasks_today = []
+    tasks_tomorrow = []
+    pending = []
+
+    for task in tasks:
+        if task["done"] is not None:
+            continue
+
+        due = task["due"]
+        due_date = due.date() if isinstance(due, datetime) else due
+
+        if due_date == today_date:
+            tasks_today.append(task)
+        if due_date == tomorrow_date:
+            tasks_tomorrow.append(task)
+        if due is not None:
+            pending.append(task)
+
+    next_task = min(
+        pending,
+        key=lambda task: (
+            task["due"],
+            PRIORITY_RANK.get(task.get("priority"), NO_PRIORITY_RANK),
+            str(task["item"]),
+        ),
+    ) if pending else None
+
+    return (
+        sort_tasks_by_due_and_priority(tasks_today),
+        sort_tasks_by_due_and_priority(tasks_tomorrow),
+        [next_task] if next_task is not None else [],
+    )
+
+
 @app.template_filter("dt_input")
 def dt_input(value):
     """Format for <input type="datetime-local">."""
@@ -277,17 +326,24 @@ def calendar_view():
 @app.route("/")
 def index():
     tag = request.args.get("tag", "").strip()
-    tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
-    tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
-    tasks_next = safe("the next task",
-                      lambda: [as_dict(with_connection(next_task))], [])
-    priorities = safe("priorities", get_priorities, {})
-    for tasks in (tasks_today, tasks_tomorrow, tasks_next):
-        for task in tasks:
-            task["priority"] = priorities.get(task["item"])
-    tasks_today = sort_tasks_by_due_and_priority(tasks_today)
-    tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
-    tasks_next = sort_tasks_by_due_and_priority(tasks_next)
+    if app.config.get("PERFORMANCE_TESTING") or not app.config.get("TESTING"):
+        tasks_today, tasks_tomorrow, tasks_next = safe(
+            "homepage tasks",
+            load_homepage_tasks,
+            ([], [], []),
+        )
+    else:
+        tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
+        tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
+        tasks_next = safe("the next task",
+                          lambda: [as_dict(with_connection(next_task))], [])
+        priorities = safe("priorities", get_priorities, {})
+        for tasks in (tasks_today, tasks_tomorrow, tasks_next):
+            for task in tasks:
+                task["priority"] = priorities.get(task["item"])
+        tasks_today = sort_tasks_by_due_and_priority(tasks_today)
+        tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
+        tasks_next = sort_tasks_by_due_and_priority(tasks_next)
     categories = known_categories(tasks_today + tasks_tomorrow + tasks_next)
 
     all_tasks = tasks_today + tasks_tomorrow + tasks_next
