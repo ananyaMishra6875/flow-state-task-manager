@@ -8,7 +8,11 @@ def overdue(current, connection):
             "WHERE done IS NULL "
             "AND due IS NOT NULL "
             "AND due < %s "
-            "ORDER BY due ASC, item ASC",
+            "ORDER BY due ASC, CASE LOWER(TRIM(priority)) "
+"WHEN 'high' THEN 0 "
+"WHEN 'medium' THEN 1 "
+"WHEN 'low' THEN 2 "
+"ELSE 3 END ASC",
             (current,),
         )
         return list(cursor.fetchall())

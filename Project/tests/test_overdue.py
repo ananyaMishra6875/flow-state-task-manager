@@ -27,7 +27,12 @@ def test_overdue_returns_database_results():
     assert "done IS NULL" in sql
     assert "due IS NOT NULL" in sql
     assert "due < %s" in sql
-    assert "ORDER BY due ASC, item ASC" in sql
+    assert "ORDER BY due ASC" in sql
+    assert "CASE LOWER(TRIM(priority))" in sql
+    assert "WHEN 'high' THEN 0" in sql
+    assert "WHEN 'medium' THEN 1" in sql
+    assert "WHEN 'low' THEN 2" in sql
+    assert "item ASC" not in sql
     assert parameters == (current,)
 
 
