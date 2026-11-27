@@ -6,6 +6,7 @@ import pytest
 from dotenv import load_dotenv
 
 from src import update as todo
+from db_helpers import open_test_connection
 
 
 load_dotenv()
@@ -18,22 +19,7 @@ needs_db = pytest.mark.skipif(
 
 @pytest.fixture
 def connection():
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME", "CA")
-    missing = [
-        "SE101_TEST_DB_" + name
-        for name in names
-        if not os.environ.get("SE101_TEST_DB_" + name)
-    ]
-    if missing:
-        pytest.skip("Not set in the environment: " + ", ".join(missing))
-
-    connection = pymysql.connect(
-        host=os.environ["SE101_TEST_DB_HOST"],
-        port=int(os.environ["SE101_TEST_DB_PORT"]),
-        user=os.environ["SE101_TEST_DB_USER"],
-        password=os.environ["SE101_TEST_DB_PASSWORD"],
-        database=os.environ["SE101_TEST_DB_NAME"],
-        ssl={"ca": os.environ["SE101_TEST_DB_CA"]},
+    connection = open_test_connection(
         cursorclass=pymysql.cursors.DictCursor,
     )
     try:
@@ -83,15 +69,7 @@ def test_update_replaces_existing_task(connection, monkeypatch):
         )
     connection.commit()
 
-    monkeypatch.setenv("SE101_DB_HOST", os.environ["SE101_TEST_DB_HOST"])
-    monkeypatch.setenv("SE101_DB_PORT", os.environ["SE101_TEST_DB_PORT"])
-    monkeypatch.setenv("SE101_DB_USER", os.environ["SE101_TEST_DB_USER"])
-    monkeypatch.setenv(
-        "SE101_DB_PASSWORD", os.environ["SE101_TEST_DB_PASSWORD"]
-    )
-    monkeypatch.setenv("SE101_DB_NAME", os.environ["SE101_TEST_DB_NAME"])
-    monkeypatch.setenv("SE101_DB_CA", os.environ["SE101_TEST_DB_CA"])
-    todo.update(replacement)
+    todo.update(replacement, connection)
 
     with connection.cursor() as cursor:
         cursor.execute(
@@ -115,14 +93,5 @@ def test_update_rejects_nonexistent_task(connection, monkeypatch):
         None,
     )
 
-    monkeypatch.setenv("SE101_DB_HOST", os.environ["SE101_TEST_DB_HOST"])
-    monkeypatch.setenv("SE101_DB_PORT", os.environ["SE101_TEST_DB_PORT"])
-    monkeypatch.setenv("SE101_DB_USER", os.environ["SE101_TEST_DB_USER"])
-    monkeypatch.setenv(
-        "SE101_DB_PASSWORD", os.environ["SE101_TEST_DB_PASSWORD"]
-    )
-    monkeypatch.setenv("SE101_DB_NAME", os.environ["SE101_TEST_DB_NAME"])
-    monkeypatch.setenv("SE101_DB_CA", os.environ["SE101_TEST_DB_CA"])
-
     with pytest.raises(ValueError, match="does not exist"):
-        todo.update(task)
+        todo.update(task, connection)

@@ -16,6 +16,7 @@ from src.today import today
 from src.tomorrow import tomorrow
 from src.next import next as next_task   # renamed so it doesn't hide Python's next()
 from src.category import category_colour, category_key, category_label, known_categories
+from src.database import connect as database_connect
 from src.priority import (PRIORITY_LEVELS, normalise_priority, priority_colour,
                           priority_label, set_priority, get_priorities)
 
@@ -35,40 +36,15 @@ NO_PRIORITY_RANK = len(PRIORITY_LEVELS)
 # connections
 
 def connect():
-    """Open a NEW connection to the application database (SE101_DB_* variables)."""
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
-    missing = ["SE101_DB_" + n for n in names if not os.environ.get("SE101_DB_" + n)]
-    if missing:
-        raise RuntimeError("Not set in the environment: " + ", ".join(missing))
-
-    host = os.environ["SE101_DB_HOST"]
-    ca = os.environ.get("SE101_DB_CA")
-    if ca:
-        ssl_opts = {"ca": ca}
-    elif host in ("localhost", "127.0.0.1", "::1"):
-        ssl_opts = None   # loopback traffic can't be seen by other machines
-    else:
-        raise RuntimeError(f"SE101_DB_CA is not set, and {host} is not this machine. "
-                           "Download ca.pem and set SE101_DB_CA to its full path.")
-
-    return pymysql.connect(
-        host=host,
-        port=int(os.environ["SE101_DB_PORT"]),
-        user=os.environ["SE101_DB_USER"],
-        password=os.environ["SE101_DB_PASSWORD"],
-        database=os.environ["SE101_DB_NAME"],
-        ssl=ssl_opts,
+    """Open a configured application connection with dictionary rows."""
+    return database_connect(
         cursorclass=pymysql.cursors.DictCursor,
+        found_rows=True,
     )
 
 
 def with_connection(func, *args):
-    """
-    Call func(*args, connection) on a fresh connection. Only the functions that
-    take a connection (delete, next) go through here; add, update, today and
-    tomorrow open their own. Some functions close the connection themselves, so
-    only close it here if it is still open.
-    """
+    """Call ``func(*args, connection)`` and close the connection opened here."""
     conn = connect()
     try:
         return func(*args, conn)
@@ -362,9 +338,13 @@ def add_task():
     def action():   # in add_task
         priority = normalise_priority(request.form.get("priority"))   # a bad value saves nothing
         task = task_from_form()
-        add(task)
-        if priority:
-            set_priority(task[0], priority)
+
+        def save(connection):
+            add(task, connection)
+            if priority:
+                set_priority(task[0], priority, connection)
+
+        with_connection(save)
     return run_action("Task added.", "Could not add task", action)
 
 
@@ -373,8 +353,12 @@ def update_task():
     def action():   # in update_task
         priority = normalise_priority(request.form.get("priority"))
         task = task_from_form(for_update=True)
-        update(task)
-        set_priority(task[0], priority)       # blank clears the priority
+
+        def save(connection):
+            update(task, connection)
+            set_priority(task[0], priority, connection)  # blank clears the priority
+
+        with_connection(save)
     return run_action("Task updated.", "Could not update task", action)
 
 
@@ -394,8 +378,7 @@ def complete_task():
         if not item:
             raise ValueError("item cannot be empty")
 
-        connection = connect()
-        try:
+        def complete(connection):
             with connection.cursor() as cursor:
                 cursor.execute(
                     "SELECT item, type, started, due, done "
@@ -403,21 +386,22 @@ def complete_task():
                     (item,),
                 )
                 task = cursor.fetchone()
-        finally:
-            connection.close()
 
-        if task is None:
-            raise ValueError("a task with that item does not exist")
+            if task is None:
+                raise ValueError("a task with that item does not exist")
 
-        update(
-            (
-                task["item"],
-                task["type"],
-                task["started"],
-                task["due"],
-                datetime.now().replace(microsecond=0),
+            update(
+                (
+                    task["item"],
+                    task["type"],
+                    task["started"],
+                    task["due"],
+                    datetime.now().replace(microsecond=0),
+                ),
+                connection,
             )
-        )
+
+        with_connection(complete)
 
     return run_action(
         "Great job! You did it! Task completed.",

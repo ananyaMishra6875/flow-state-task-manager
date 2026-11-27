@@ -19,6 +19,7 @@ from src.category import (
     category_label,
     known_categories,
 )
+from db_helpers import configure_test_database, open_test_connection
 
 load_dotenv()
 
@@ -34,35 +35,7 @@ needs_db = pytest.mark.skipif(
 
 def open_connection():
     """Open a NEW connection to YOUR test database using SE101_TEST_DB_* variables."""
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
-    missing = ["SE101_TEST_DB_" + n for n in names
-               if not os.environ.get("SE101_TEST_DB_" + n)]
-    if missing:
-        pytest.skip("Not set in the environment: " + ", ".join(missing))
-
-    host = os.environ["SE101_TEST_DB_HOST"]
-    name = os.environ["SE101_TEST_DB_NAME"]
-    if "test" not in name.lower():
-        pytest.fail(f"Refusing to run: SE101_TEST_DB_NAME ('{name}') must contain 'test'")
-
-    ca = os.environ.get("SE101_TEST_DB_CA")
-    if ca:
-        ssl_opts = {"ca": ca}
-    elif host in ("localhost", "127.0.0.1", "::1"):
-        ssl_opts = None   # loopback traffic can't be seen by other machines
-    else:
-        pytest.fail(f"SE101_TEST_DB_CA is not set, and {host} is not this machine. "
-                    "Download ca.pem and set SE101_TEST_DB_CA to its full path.")
-
-    return pymysql.connect(
-        host=host,
-        port=int(os.environ["SE101_TEST_DB_PORT"]),
-        user=os.environ["SE101_TEST_DB_USER"],
-        password=os.environ["SE101_TEST_DB_PASSWORD"],
-        database=name,
-        ssl=ssl_opts,
-        cursorclass=pymysql.cursors.DictCursor,
-    )
+    return open_test_connection(cursorclass=pymysql.cursors.DictCursor)
 
 
 @pytest.fixture(autouse=True)
@@ -72,12 +45,7 @@ def use_test_database(monkeypatch):
     own connections. For every test in this file, point those settings at the TEST
     database (or remove them), so nothing here can ever reach the real database.
     """
-    for setting in ("HOST", "PORT", "USER", "PASSWORD", "NAME", "CA"):
-        test_value = os.environ.get("SE101_TEST_DB_" + setting)
-        if test_value:
-            monkeypatch.setenv("SE101_DB_" + setting, test_value)
-        else:
-            monkeypatch.delenv("SE101_DB_" + setting, raising=False)
+    configure_test_database(monkeypatch)
 
 
 @pytest.fixture
