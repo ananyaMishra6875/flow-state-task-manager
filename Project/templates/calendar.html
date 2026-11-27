@@ -79,7 +79,9 @@
 
     <button type="button" onclick="downloadICS()">Export Calendar</button>
     <script>
-        const tasks = {{ tasks | tojson }};
+		const tasks = {{ tasks | tojson }};
+		const exportYear = {{ year | tojson }};
+		const exportMonth = {{ month | tojson }};
 
         function formatICSDate(dateInput) {
             const date = new Date(dateInput);
@@ -110,36 +112,38 @@
             tasks.forEach((task, index) => {
                 if (!task.due) return;
 
-                const dueFormatted = formatICSDate(task.due);
-                const uid = `${index}-${encodeURIComponent(task.item || 'task')}@flowstate.com`;
-                const category = (task.type || '').trim();
-                const description = category ? `Category: ${category}` : '';
+				const endDate = new Date(task.due);
+				const startDate = new Date(task.started);
 
-                calendarLines.push(
-                    'BEGIN:VEVENT',
-                    `UID:${escapeICSText(uid)}`,
-                    `DTSTAMP:${now}`,
-                    `DTSTART:${dueFormatted}`,
-                    `DTEND:${dueFormatted}`,
-                    `SUMMARY:${escapeICSText(task.item || 'Untitled Task')}`,
-                    `DESCRIPTION:${escapeICSText(description)}`,
-                    'END:VEVENT'
-                );
-            });
+				const uid = `${index}-${encodeURIComponent(task.item || 'task')}@flowstate.com`;
+				const category = (task.type || '').trim();
+				const description = category ? `Category: ${category}` : '';
 
-            calendarLines.push('END:VCALENDAR');
-            const content = calendarLines.join('\r\n');
-            const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
+				calendarLines.push(
+					'BEGIN:VEVENT',
+					`UID:${escapeICSText(uid)}`,
+					`DTSTAMP:${now}`,
+					`DTSTART:${formatICSDate(startDate)}`,
+					`DTEND:${formatICSDate(endDate)}`,
+					`SUMMARY:${escapeICSText(task.item || 'Untitled Task')}`,
+					`DESCRIPTION:${escapeICSText(description)}`,
+					'END:VEVENT'
+				);
+			});
 
-            link.href = url;
-            link.download = `flow-state-${ {{ year | tojson }} }-${String({{ month | tojson }}).padStart(2, '0')}.ics`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-        }
-    </script>
+			calendarLines.push('END:VCALENDAR', '');
+			const content = calendarLines.join('\r\n');
+			const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+
+			link.href = url;
+			link.download = `flow-state-${exportYear}-${String(exportMonth).padStart(2, '0')}.ics`;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+			URL.revokeObjectURL(url);
+		}
+	</script>
 </body>
 </html>
