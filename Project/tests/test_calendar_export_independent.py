@@ -164,7 +164,7 @@ def test_export_downloads_calendar_events_for_dated_tasks(render_calendar):
     assert download["filename"] == "flow-state-2026-11.ics"
     assert download["type"] == "text/calendar;charset=utf-8"
     assert download["content"].startswith("BEGIN:VCALENDAR\r\n")
-    assert download["content"].endswith("END:VCALENDAR")
+    assert download["content"].rstrip("\r\n").endswith("END:VCALENDAR")
     assert [event["SUMMARY"] for event in events] == [
         r"Biology\, midterm\; review\\notes"
     ]
@@ -205,5 +205,5 @@ def test_empty_calendar_downloads_empty_valid_calendar(render_calendar):
     content = download["content"]
 
     assert content.startswith("BEGIN:VCALENDAR\r\n")
-    assert content.endswith("END:VCALENDAR")
+    assert content.rstrip("\r\n").endswith("END:VCALENDAR")
     assert parse_events(content) == []

@@ -112,8 +112,7 @@
             tasks.forEach((task, index) => {
                 if (!task.due) return;
 
-				const endDate = new Date(task.due);
-				const startDate = new Date(task.started);
+				const dueDate = new Date(task.due);
 
 				const uid = `${index}-${encodeURIComponent(task.item || 'task')}@flowstate.com`;
 				const category = (task.type || '').trim();
@@ -123,8 +122,7 @@
 					'BEGIN:VEVENT',
 					`UID:${escapeICSText(uid)}`,
 					`DTSTAMP:${now}`,
-					`DTSTART:${formatICSDate(startDate)}`,
-					`DTEND:${formatICSDate(endDate)}`,
+					`DTSTART:${formatICSDate(dueDate)}`,
 					`SUMMARY:${escapeICSText(task.item || 'Untitled Task')}`,
 					`DESCRIPTION:${escapeICSText(description)}`,
 					'END:VEVENT'
