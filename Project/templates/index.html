@@ -3,21 +3,8 @@
 <head>
   <meta charset="utf-8">
   <title>To-Do</title>
-  <style>
-    body { font-family: sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
-    table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
-    th, td { border: 1px solid #ccc; padding: .4rem; text-align: left; vertical-align: top; }
-    .flash { background: #eef; border: 1px solid #99c; padding: .5rem; margin: .5rem 0; }
-    form.inline { display: inline; }
-    label { display: block; margin: .3rem 0; }
-    .overdue { color: #b00020; font-weight: bold;}
-	.priority-high { color: #b00020; font-weight: bold; }
-	.priority-medium { color: #e65100; font-weight: bold; }
-	.priority-low { color: #2e7d32; font-weight: bold; }
-    .category { display: inline-block; padding: .1rem .5rem; border-radius: 1rem;
-                color: #111; white-space: nowrap; }
-    .category.none { font-style: italic; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <h1>To-Do</h1>

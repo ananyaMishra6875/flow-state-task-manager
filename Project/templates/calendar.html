@@ -4,34 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Calendar</title>
-    <style>
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            border: 1px solid #ccc;
-            padding: 15px;
-            text-align: left;
-            height: 70px;
-            vertical-align: top;
-        }
-
-        th {
-            background-color: #f0f0f0;
-        }
-
-        nav { display: flex; gap: 1rem; margin-bottom: 1rem; }
-        nav a { border: 1px solid #aaa; border-radius: 4px; padding: .4rem .7rem; }
-
-        .task {
-            color: #18212c;
-            padding: 5px;
-            margin-top: 5px;
-            border-radius: 4px;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <h1>{{ month }}/{{ year }}</h1>
@@ -65,7 +39,7 @@
 
                     {% for task in tasks %}
                         {% if task.due.year == year and task.due.month == month and task.due.day == day %}
-                            <div class="task" style="background-color: {{ task.type | tag_colour }}">
+                            <div class="task" style="background-color: {{ task.type | category_colour }}">
                                 {{ task.item }}
                                 {% if task.type and task.type.strip() %}<small>({{ task.type.strip() }})</small>{% endif %}
                             </div>
