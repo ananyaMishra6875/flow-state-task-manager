@@ -6,6 +6,7 @@ import pymysql
 from typing import Any
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from werkzeug.exceptions import BadRequest, NotFound
 
 load_dotenv()
 
@@ -275,6 +276,8 @@ def calendar_view():
     following = last_day + timedelta(days=1) if last_day < date.max else None
 
     weeks = calendar.monthcalendar(year, month)
+    # only highlight a day when the month on screen is the current one
+    today_day = current.day if (year, month) == (current.year, current.month) else None
 
     connection = connect()
     try:
@@ -292,6 +295,8 @@ def calendar_view():
         "calendar.html",
         year=year,
         month=month,
+        month_name=calendar.month_name[month],
+        today_day=today_day,
         previous=previous,
         following=following,
         weeks=weeks,
@@ -330,7 +335,21 @@ def index():
 
     return render_template("index.html", tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
-                           tags=tags, selected_tag=tag)
+                           tags=tags, selected_tag=tag, categories=categories)
+
+
+# error pages: keep the site header and a way back, instead of Flask's bare page
+
+@app.errorhandler(BadRequest)
+def bad_request(error):
+    return render_template("error.html", title="Something was wrong with that request",
+                           message=error.description), 400
+
+
+@app.errorhandler(NotFound)
+def not_found(error):
+    return render_template("error.html", title="Page not found",
+                           message="There is no page at this address."), 404
 
 
 @app.route("/add", methods=["POST"])
