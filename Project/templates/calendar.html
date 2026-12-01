@@ -56,13 +56,19 @@
             </div>
           {% endif %}
         {% endfor %}
-    </table>
+      </td>
+      {% endif %}
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
 
     <button type="button" onclick="downloadICS()">Export Calendar</button>
     <script>
-		const tasks = {{ tasks | tojson }};
-		const exportYear = {{ year | tojson }};
-		const exportMonth = {{ month | tojson }};
+		const tasks = {{ tasks | default([]) | tojson }};
+		const exportYear = {{ year | default(none) | tojson }};
+		const exportMonth = {{ month | default(none) | tojson }};
 
         function formatICSDate(dateInput) {
             const date = new Date(dateInput);
@@ -124,5 +130,4 @@
 			URL.revokeObjectURL(url);
 		}
 	</script>
-</body>
-</html>
+{% endblock %}
