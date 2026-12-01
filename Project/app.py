@@ -166,6 +166,7 @@ def load_homepage_tasks():
         sort_tasks_by_due_and_priority(tasks_today),
         sort_tasks_by_due_and_priority(tasks_tomorrow),
         [next_task] if next_task is not None else [],
+        sort_tasks_by_due_and_priority(tasks),
     )
 
 
@@ -308,10 +309,10 @@ def calendar_view():
 def index():
     tag = request.args.get("tag", "").strip()
     if app.config.get("PERFORMANCE_TESTING") or not app.config.get("TESTING"):
-        tasks_today, tasks_tomorrow, tasks_next = safe(
+        tasks_today, tasks_tomorrow, tasks_next, tasks_all = safe(
             "homepage tasks",
             load_homepage_tasks,
-            ([], [], []),
+            ([], [], [], []),
         )
     else:
         tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
@@ -325,16 +326,21 @@ def index():
         tasks_today = sort_tasks_by_due_and_priority(tasks_today)
         tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
         tasks_next = sort_tasks_by_due_and_priority(tasks_next)
-    categories = known_categories(tasks_today + tasks_tomorrow + tasks_next)
+        tasks_by_item = {}
+        for task in tasks_today + tasks_tomorrow + tasks_next:
+            tasks_by_item.setdefault(task["item"], task)
+        tasks_all = sort_tasks_by_due_and_priority(list(tasks_by_item.values()))
 
-    all_tasks = tasks_today + tasks_tomorrow + tasks_next
-    tags = sorted({task["type"] for task in all_tasks if task.get("type")})
+    categories = known_categories(tasks_all)
+    tags = sorted({task["type"] for task in tasks_all if task.get("type")})
     tasks_today = filter_tasks(tasks_today, tag)
     tasks_tomorrow = filter_tasks(tasks_tomorrow, tag)
     tasks_next = filter_tasks(tasks_next, tag)
+    tasks_all = filter_tasks(tasks_all, tag)
 
     return render_template("index.html", tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
+                           tasks_all=tasks_all,
                            tags=tags, selected_tag=tag, categories=categories)
 
 

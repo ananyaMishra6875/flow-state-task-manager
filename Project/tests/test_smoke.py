@@ -117,10 +117,14 @@ def test_task_through_its_whole_life(client, db):
     assert "Essay" in home(client)
 
     post(client, "/complete", item="Essay")
-    assert "Essay" not in home(client)       # finished tasks leave the home page
+    before_all, all_tasks = home(client).split("<h2>All Tasks</h2>")
+    assert "<td>Essay</td>" not in before_all    # finished tasks leave the pending lists
+    assert "<td>Essay</td>" in all_tasks
+    assert "Mark complete" not in all_tasks
 
     post(client, "/delete", item="Essay")
     assert db.rows == {}
+    assert "<td>Essay</td>" not in home(client)
     assert db.all_closed
 
 
