@@ -1,30 +1,16 @@
-import os
-import sys
-from pathlib import Path
-from datetime import datetime
-
-import pymysql
 import pytest
+import pymysql
+from dotenv import load_dotenv
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from next import next as get_next
+from src.next import next as get_next
+from db_helpers import open_test_connection
+
+load_dotenv()
 
 
 @pytest.fixture
 def db():
-    if os.environ.get("SE101_DB_NAME") != "Lab5_test":
-        pytest.skip("Aiven tests require the personal Lab5_test database")
-
-    connection = pymysql.connect(
-        host=os.environ["SE101_DB_HOST"],
-        port=int(os.environ["SE101_DB_PORT"]),
-        user=os.environ["SE101_DB_USER"],
-        password=os.environ["SE101_DB_PASSWORD"],
-        database=os.environ["SE101_DB_NAME"],
-        ssl_ca=os.environ["SE101_DB_CA"],
-        cursorclass=pymysql.cursors.DictCursor,
-        autocommit=False,
-    )
+    connection = open_test_connection(cursorclass=pymysql.cursors.DictCursor)
 
     try:
         with connection.cursor() as cursor:
@@ -35,7 +21,7 @@ def db():
                     started DATETIME,
                     due DATETIME,
                     done DATETIME,
-                    priority WARCHAR(10) NULL
+                    priority VARCHAR(10) NULL
                 )
             """)
         yield connection

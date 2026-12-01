@@ -16,7 +16,11 @@ from src.priority import (
     set_priority,
     get_priorities,
 )
-from db_helpers import configure_test_database, open_test_connection
+from db_helpers import (
+    configure_test_database,
+    ensure_test_todo_table,
+    open_test_connection,
+)
 
 load_dotenv()
 
@@ -55,20 +59,8 @@ def connect():
 
 @pytest.fixture
 def create_table(connect):
-    """Create the table if needed, and add the priority column if the table lacks it."""
-    with connect.cursor() as cursor:
-        cursor.execute("CREATE TABLE IF NOT EXISTS ToDoData"
-                       "(item VARCHAR(255) PRIMARY KEY, "
-                       "type VARCHAR(255), "
-                       "started DATETIME, "
-                       "due DATETIME, "
-                       "done DATETIME, "
-                       "priority VARCHAR(10) NULL);")
-        cursor.execute("SELECT COUNT(*) AS n FROM information_schema.columns "
-                       "WHERE table_schema = DATABASE() AND table_name = 'ToDoData' "
-                       "AND column_name = 'priority'")
-        if cursor.fetchone()["n"] == 0:
-            cursor.execute("ALTER TABLE ToDoData ADD COLUMN priority VARCHAR(10) NULL")
+    """Create the table and ensure it has the priority column."""
+    ensure_test_todo_table(connect)
 
 
 @pytest.fixture
@@ -121,6 +113,13 @@ def rows_for(page, item):
     rows = [chunk for chunk in page.split("<tr>") if f"<td>{item}</td>" in chunk]
     assert rows, f"{item!r} is not on the page"
     return rows
+
+
+def priority_cell(row):
+    """Return the priority cell so category styles cannot satisfy priority assertions."""
+    cells = row.split("<td>")
+    assert len(cells) > 2
+    return cells[2].split("</td>", 1)[0]
 
 
 def section(page, heading):
@@ -360,8 +359,9 @@ def test_page_shows_each_levels_own_colour_next_to_its_task(client, clear):
 
     for level in PRIORITY_LEVELS:
         for row in rows_for(page, f"{level} task"):
-            assert f"background: {PRIORITY_COLOURS[level]}" in row
-            assert f">{level}</span>" in row.replace("\n", "").replace("  ", "")
+            cell = priority_cell(row)
+            assert f"background: {PRIORITY_COLOURS[level]}" in cell
+            assert f">{level}</span>" in cell.replace("\n", "").replace("  ", "")
 
 
 @needs_db
@@ -387,7 +387,7 @@ def test_priority_colour_shows_in_every_list_the_task_appears_in(client, clear):
     for heading, items in expected.items():
         for item in items:
             for row in rows_for(section(page, heading), item):
-                assert f"background: {colours[item]}" in row, f"{item!r} in {heading}"
+                assert f"background: {colours[item]}" in priority_cell(row), f"{item!r} in {heading}"
 
 
 @needs_db
@@ -397,6 +397,7 @@ def test_task_without_a_priority_displays_with_no_colour(client, clear):
     page = client.get("/").get_data(as_text=True)
 
     for row in rows_for(page, "Buy groceries"):
-        assert NO_PRIORITY_LABEL in row
-        assert 'class="priority"' not in row
-        assert "background:" not in row
+        cell = priority_cell(row)
+        assert NO_PRIORITY_LABEL in cell
+        assert 'class="priority"' not in cell
+        assert "background:" not in cell

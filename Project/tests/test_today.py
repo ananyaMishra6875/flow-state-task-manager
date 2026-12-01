@@ -1,29 +1,27 @@
-"""Tests for today().
-
-Run from the Project directory with: python3 -m pytest tests/test_today.py
-
-The database tests use the SE101_DB_* settings in the environment; point them at your own
-test database, not the team's. They never touch the real ToDoData table: each test gets an
-empty ToDoData_test table with the same columns, which is dropped afterwards. They are
-skipped when SE101_NO_DB is set.
-"""
+"""Tests for today(), using only the dedicated test database."""
 
 import os
 from datetime import date, datetime
 
 import pytest
+from dotenv import load_dotenv
 
 from src import today as today_module
+from db_helpers import (
+    configure_test_database,
+    ensure_test_todo_table,
+    open_test_connection,
+)
+
+load_dotenv()
 
 needs_db = pytest.mark.skipif(
     os.environ.get("SE101_NO_DB"), # type: ignore
     reason="no database available in this environment",
 )
 
-TEST_TABLE = "ToDoData_test"
+TEST_TABLE = "ToDoData"
 FIXED_TODAY = date(2026, 10, 15)
-
-_real_connect = today_module.connect
 
 
 class _FixedDate(date):
@@ -65,7 +63,7 @@ class _TestTableConnection:
 
 
 def _execute(sql, args=None, many=False):
-    connection = _real_connect()
+    connection = open_test_connection()
     try:
         with connection.cursor() as cursor:
             (cursor.executemany if many else cursor.execute)(sql, args) # type: ignore
@@ -78,26 +76,31 @@ def _execute(sql, args=None, many=False):
 
 @pytest.fixture
 def table(monkeypatch):
-    """Point today() at an empty test table on a fixed date, and drop the table afterwards."""
-    _execute(f"DROP TABLE IF EXISTS {TEST_TABLE}")
-    _execute(
-        f"CREATE TABLE {TEST_TABLE} ("
-        "  item VARCHAR(255) PRIMARY KEY,"
-        "  type VARCHAR(255),"
-        "  started DATETIME,"
-        "  due DATETIME,"
-        "  done DATETIME,"
-        "  priority VARCHAR(10) NULL"
-        ")"
+    """Point today() at an empty test table on a fixed date."""
+    configure_test_database(monkeypatch)
+    connection = open_test_connection()
+    try:
+        ensure_test_todo_table(connection)
+    finally:
+        connection.close()
+    _execute(f"DELETE FROM {TEST_TABLE}")
+    monkeypatch.setattr(
+        today_module,
+        "connect",
+        lambda: _TestTableConnection(open_test_connection()),
     )
-    monkeypatch.setattr(today_module, "connect", lambda: _TestTableConnection(_real_connect()))
     monkeypatch.setattr(today_module, "date", _FixedDate)
     yield
-    _execute(f"DROP TABLE IF EXISTS {TEST_TABLE}")
+    _execute(f"DELETE FROM {TEST_TABLE}")
 
 
 def insert(*tasks):
-    _execute(f"INSERT INTO {TEST_TABLE} VALUES (%s, %s, %s, %s, %s)", tasks, many=True)
+    _execute(
+        f"INSERT INTO {TEST_TABLE} (item, type, started, due, done) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        tasks,
+        many=True,
+    )
 
 
 def task(item, due, done=None, type_="Schoolwork"):
@@ -195,7 +198,7 @@ def test_does_not_change_stored_tasks(table):
 def test_missing_settings_stops_with_their_names(monkeypatch):
     for name in ("SE101_DB_HOST", "SE101_DB_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
-    with pytest.raises(SystemExit, match="SE101_DB_HOST.*SE101_DB_PASSWORD"):
+    with pytest.raises(RuntimeError, match="SE101_DB_HOST.*SE101_DB_PASSWORD"):
         today_module.today()
 
 
@@ -205,5 +208,5 @@ def test_remote_host_without_ca_stops(monkeypatch):
                         ("SE101_DB_NAME", "d")]:
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("SE101_DB_CA", raising=False)
-    with pytest.raises(SystemExit, match="SE101_DB_CA"):
+    with pytest.raises(RuntimeError, match="SE101_DB_CA"):
         today_module.today()

@@ -57,9 +57,13 @@ def test_delete_existing_task(connect, clear):
     task3 = ("task3", "work", today, today + timedelta(days=5), None)
 
     with connect.cursor() as cursor:
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task1)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task2)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task3)
+        insert_sql = (
+            "INSERT INTO ToDoData (item, type, started, due, done) "
+            "VALUES (%s, %s, %s, %s, %s)"
+        )
+        cursor.execute(insert_sql, task1)
+        cursor.execute(insert_sql, task2)
+        cursor.execute(insert_sql, task3)
         
     delete(task1, connect)
 
@@ -82,9 +86,13 @@ def test_delete_nonexistent_task(connect, clear):
     task4 = ("task4", "work", today, today + timedelta(days=5), None)
 
     with connect.cursor() as cursor:
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task1)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task2)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task3)
+        insert_sql = (
+            "INSERT INTO ToDoData (item, type, started, due, done) "
+            "VALUES (%s, %s, %s, %s, %s)"
+        )
+        cursor.execute(insert_sql, task1)
+        cursor.execute(insert_sql, task2)
+        cursor.execute(insert_sql, task3)
 
         cursor.execute("SELECT * FROM ToDoData")
         rows = cursor.fetchall()
@@ -106,9 +114,13 @@ def test_delete_invalid_task(connect, clear):
     task4 = (None, "work", today, today + timedelta(days=5), None)
 
     with connect.cursor() as cursor:
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task1)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task2)
-        cursor.execute("INSERT INTO ToDoData values (%s, %s, %s, %s, %s)", task3)
+        insert_sql = (
+            "INSERT INTO ToDoData (item, type, started, due, done) "
+            "VALUES (%s, %s, %s, %s, %s)"
+        )
+        cursor.execute(insert_sql, task1)
+        cursor.execute(insert_sql, task2)
+        cursor.execute(insert_sql, task3)
 
         cursor.execute("SELECT * FROM ToDoData")
         rows = cursor.fetchall()
