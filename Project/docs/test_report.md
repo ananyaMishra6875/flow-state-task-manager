@@ -1,4 +1,7 @@
-# Test Report — Team [NN]
+# Test Report — Team 12
+
+## Summary
+We recommend holding the release until the regression suite has been run on the release candidate with a dedicated MySQL test database. The #30 run reported 223 passed, 2 failed, 55 skipped, and 1 expected failure, with 99% coverage measured without a test database.
 
 ## Issue 24 — 100-task homepage performance
 
@@ -18,8 +21,6 @@
 - Result: `PASSED` — homepage loaded with 100 tasks in `0.748 seconds`
   under the 1.000-second requirement.
 
-## Summary
-*Is this software fit to release? Answer in the first two sentences, then justify it.*
 
 ## Results by category
 | Level | Cases | Passed | Failed | Notes |
