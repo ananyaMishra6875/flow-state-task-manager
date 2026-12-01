@@ -399,6 +399,10 @@ form.inline {
 
 /* Calendar */
 
+.task-view-link {
+    margin-top: 12px;
+}
+
 .month-nav {
     display: flex;
     flex-wrap: wrap;

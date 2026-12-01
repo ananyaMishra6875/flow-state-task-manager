@@ -208,8 +208,53 @@ def test_task_names_in_the_delete_prompt_are_escaped(client, monkeypatch):
 
 # calendar
 
-def test_calendar_names_the_month(client):
-    assert "November 2026." in page(client, "/calendar")
+def calendar_heading(html):
+    return re.search(r"<h1>(.*?)</h1>", html).group(1)
+
+
+def test_calendar_heading_names_the_current_month(client):
+    html = page(client, "/calendar")
+
+    assert calendar_heading(html) == "November 2026"
+    assert "11/2026" not in html
+
+
+@pytest.mark.parametrize("month, name", list(enumerate(
+    ["January", "February", "March", "April", "May", "June", "July", "August",
+     "September", "October", "November", "December"], start=1)))
+def test_calendar_heading_names_every_month(client, month, name):
+    html = page(client, f"/calendar?year=2027&month={month}")
+
+    assert calendar_heading(html) == f"{name} 2027"
+
+
+@pytest.mark.parametrize("url, expected", [
+    ("/calendar?year=2026&month=12", "December 2026"),
+    ("/calendar?year=2027&month=1", "January 2027"),
+    ("/calendar?year=1&month=1", "January 1"),
+    ("/calendar?year=9999&month=12", "December 9999"),
+])
+def test_calendar_heading_includes_the_year(client, url, expected):
+    assert calendar_heading(page(client, url)) == expected
+
+
+@pytest.mark.parametrize("url", ["/calendar", "/calendar?year=2027&month=3",
+                                 "/calendar?year=1&month=1", "/calendar?year=9999&month=12"])
+def test_calendar_has_a_button_back_to_task_view(client, url):
+    links = re.findall(r'<a class="button-link[^"]*" href="([^"]*)">([^<]*)</a>',
+                       page(client, url))
+
+    assert links == [("/", "Back to Task View")]
+
+
+def test_task_view_button_opens_the_task_list(client):
+    href = re.search(r'href="([^"]*)">Back to Task View</a>', page(client, "/calendar")).group(1)
+
+    assert "<h2>Add a task</h2>" in page(client, href)
+
+
+def test_task_view_button_is_only_on_the_calendar(client):
+    assert "Back to Task View" not in page(client, "/")
 
 
 def test_calendar_highlights_today_in_the_current_month(client):

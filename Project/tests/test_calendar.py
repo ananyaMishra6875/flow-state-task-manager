@@ -23,7 +23,7 @@ def test_calendar_displays_current_month():
             response = client.get("/calendar")
 
     current = datetime.now()
-    assert f"{current.month}/{current.year}".encode() in response.data
+    assert f"{calendar.month_name[current.month]} {current.year}".encode() in response.data
 
 
 def test_calendar_displays_task_on_due_date():

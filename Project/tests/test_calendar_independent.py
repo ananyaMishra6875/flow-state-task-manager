@@ -148,7 +148,7 @@ def test_empty_month_still_displays_heading_and_weekdays(calendar_page):
     heading = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
 
     assert heading is not None
-    assert "11/2026" in heading.group(1)
+    assert "November 2026" in heading.group(1)
     assert re.findall(r"<th[^>]*>\s*(.*?)\s*</th>", page) == [
         "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"
     ]
