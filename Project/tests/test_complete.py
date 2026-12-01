@@ -261,8 +261,8 @@ def test_pending_task_has_a_mark_complete_button_in_every_view(client, fake_db):
 
     text = client.get("/").get_data(as_text=True)
 
-    assert text.count("Mark complete") == 3
-    assert text.count('action="/complete"') == 3
+    assert text.count("Mark complete") == 4          # Next, Today, Tomorrow and All Tasks
+    assert text.count('action="/complete"') == 4
 
 
 def test_done_task_shows_as_done_with_no_button_in_every_view(client, fake_db):
@@ -272,7 +272,7 @@ def test_done_task_shows_as_done_with_no_button_in_every_view(client, fake_db):
     text = client.get("/").get_data(as_text=True)
 
     assert "Mark complete" not in text
-    assert text.count("2026-11-10 14:30") == 3
+    assert text.count("2026-11-10 14:30") == 4       # Next, Today, Tomorrow and All Tasks
     assert "<td>no</td>" not in text
 
 
@@ -282,10 +282,10 @@ def test_button_is_only_on_the_rows_that_are_not_done(client, fake_db):
 
     text = client.get("/").get_data(as_text=True)
 
-    assert text.count("Mark complete") == 1
-    lab_row = text[text.index("<td>lab report</td>"):]
-    lab_row = lab_row[:lab_row.index("</tr>")]
-    assert "Mark complete" not in lab_row
+    assert text.count("Mark complete") == 2          # essay, in Today and in All Tasks
+    lab_rows = [part[:part.index("</tr>")] for part in text.split("<td>lab report</td>")[1:]]
+    assert len(lab_rows) == 2
+    assert not any("Mark complete" in row for row in lab_rows)
 
 
 # the app as it ships

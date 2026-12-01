@@ -15,6 +15,7 @@ these tests also check that the route asks for the month being shown.
 Run from Project/: python -m pytest tests/test_calendar_navigation_independent.py -v
 """
 
+import calendar
 import html
 import re
 from datetime import datetime
@@ -133,7 +134,7 @@ def task_colours(page):
 def test_calendar_opens_on_the_current_month_with_both_links(client):
     page = get(client, "/calendar")
 
-    assert heading(page) == "11/2026"
+    assert heading(page) == "November 2026"
     assert link(page, "Previous month") is not None
     assert link(page, "Next month") is not None
 
@@ -141,20 +142,20 @@ def test_calendar_opens_on_the_current_month_with_both_links(client):
 def test_next_month_shows_the_following_month(client):
     page = follow(client, get(client, "/calendar"), "Next month")
 
-    assert heading(page) == "12/2026"
+    assert heading(page) == "December 2026"
 
 
 def test_previous_month_shows_the_month_before(client):
     page = follow(client, get(client, "/calendar"), "Previous month")
 
-    assert heading(page) == "10/2026"
+    assert heading(page) == "October 2026"
 
 
 def test_next_then_previous_comes_back_to_the_same_month(client):
     page = follow(client, get(client, "/calendar?year=2026&month=6"), "Next month")
     page = follow(client, page, "Previous month")
 
-    assert heading(page) == "6/2026"
+    assert heading(page) == "June 2026"
 
 
 def test_moving_through_a_whole_year_visits_every_month_once(client):
@@ -164,7 +165,7 @@ def test_moving_through_a_whole_year_visits_every_month_once(client):
         page = follow(client, page, "Next month")
         seen.append(heading(page))
 
-    assert seen == [f"{m}/2026" for m in range(1, 13)] + ["1/2027"]
+    assert seen == [f"{name} 2026" for name in calendar.month_name[1:]] + ["January 2027"]
 
 
 # criterion 2: across years
@@ -172,13 +173,13 @@ def test_moving_through_a_whole_year_visits_every_month_once(client):
 def test_next_month_from_december_is_january_of_the_next_year(client):
     page = follow(client, get(client, "/calendar?year=2026&month=12"), "Next month")
 
-    assert heading(page) == "1/2027"
+    assert heading(page) == "January 2027"
 
 
 def test_previous_month_from_january_is_december_of_the_year_before(client):
     page = follow(client, get(client, "/calendar?year=2027&month=1"), "Previous month")
 
-    assert heading(page) == "12/2026"
+    assert heading(page) == "December 2026"
 
 
 def test_earliest_supported_month_has_no_previous_link(client):

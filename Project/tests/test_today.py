@@ -6,6 +6,7 @@ from datetime import date, datetime
 import pytest
 from dotenv import load_dotenv
 
+from db_helpers import open_test_connection
 from src import today as today_module
 from db_helpers import (
     configure_test_database,
