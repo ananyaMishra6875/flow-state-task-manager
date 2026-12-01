@@ -1,0 +1,484 @@
+:root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --danger: #dc2626;
+    --danger-dark: #b91c1c;
+    --background: #f1f5f9;
+    --surface: #ffffff;
+    --surface-alt: #e8eef6;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 2px 8px #00000008;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--background);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.5;
+}
+
+main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+h1 {
+    font-size: 2rem;
+    letter-spacing: -1px;
+    margin: 0;
+}
+
+h2 {
+    font-size: 1.25rem;
+    margin: 0 0 12px;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+/* Site header and navigation (every page) */
+
+.skip-link {
+    position: absolute;
+    left: 16px;
+    top: -48px;
+    background: var(--surface);
+    padding: 8px 12px;
+    border-radius: 8px;
+    z-index: 10;
+}
+
+.skip-link:focus {
+    top: 8px;
+}
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+}
+
+.site-nav {
+    display: flex;
+    gap: 8px;
+}
+
+.site-nav a {
+    padding: 8px 16px;
+    border-radius: 8px;
+    color: var(--muted);
+}
+
+.site-nav a:hover {
+    background: var(--background);
+    color: var(--text);
+    text-decoration: none;
+}
+
+.site-nav a[aria-current="page"] {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+/* Page heading */
+
+.page-header {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+}
+
+.page-intro {
+    color: var(--muted);
+    margin: 6px 0 0;
+    max-width: 60rem;
+}
+
+.calendar-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+/* Messages */
+
+.flash {
+    background: var(--primary-soft);
+    border-left: 4px solid var(--primary);
+    padding: 12px;
+    border-radius: 8px;
+    margin: 0 0 12px;
+}
+
+.empty {
+    background: var(--surface);
+    padding: 20px;
+    border-radius: var(--radius);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    margin: 0 0 24px;
+}
+
+/* Buttons and inputs */
+
+button,
+.button-link {
+    display: inline-block;
+    background: var(--primary);
+    color: white;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover,
+.button-link:hover {
+    background: var(--primary-dark);
+    text-decoration: none;
+}
+
+button.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+}
+
+button.secondary:hover {
+    background: var(--background);
+}
+
+button.danger {
+    background: var(--surface);
+    color: var(--danger);
+    border-color: #fecaca;
+}
+
+button.danger:hover {
+    background: var(--danger);
+    color: white;
+}
+
+input, select {
+    font: inherit;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    max-width: 100%;
+}
+
+label {
+    display: block;
+    margin: 10px 0;
+}
+
+.required,
+.hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: normal;
+}
+
+.hint {
+    display: block;
+}
+
+/* Cards: the add-task form */
+
+.card {
+    background: var(--surface);
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 4px 20px;
+    margin-bottom: 12px;
+}
+
+.form-grid label {
+    font-weight: 600;
+}
+
+.form-grid input,
+.form-grid select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+}
+
+/* Category filter */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.toolbar label {
+    margin: 0;
+    font-weight: 600;
+}
+
+.filter-status {
+    color: var(--muted);
+}
+
+/* Tables */
+
+.table-wrap {
+    overflow-x: auto;
+    margin-bottom: 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+}
+
+th, td {
+    padding: 14px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+th {
+    background: var(--surface-alt);
+    font-weight: 600;
+    overflow-wrap: normal;
+}
+
+/* Task lists */
+
+.task-section {
+    margin-bottom: 8px;
+}
+
+.task-table {
+    table-layout: fixed;
+    min-width: 940px;
+}
+
+.task-table tr:hover td {
+    background: #f8fafc;
+}
+
+.task-table th:nth-child(1) { width: 15%; }
+.task-table th:nth-child(2) { width: 10%; }
+.task-table th:nth-child(3) { width: 14%; }
+.task-table th:nth-child(4) { width: 14%; }
+.task-table th:nth-child(5) { width: 7%; }
+.task-table th:nth-child(6) { width: 16%; }
+.task-table th:nth-child(7) { width: 24%; }
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.actions button {
+    font-size: 0.85rem;
+    padding: 6px 12px;
+}
+
+.actions details {
+    order: 3;
+    width: 100%;
+}
+
+.actions details summary {
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.actions details[open] {
+    background: var(--background);
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.actions details input,
+.actions details select {
+    display: block;
+    width: 100%;
+    margin-top: 2px;
+    padding: 6px 8px;
+}
+
+.actions label.checkbox input {
+    display: inline;
+    width: auto;
+}
+
+form.inline {
+    display: inline;
+}
+
+.category {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: #111;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.category.none {
+    font-style: italic;
+}
+
+.overdue, .priority-high {
+    color: var(--danger-dark);
+    font-weight: bold;
+}
+
+.priority-medium {
+    color: #b45309;
+    font-weight: bold;
+}
+
+.priority-low {
+    color: #15803d;
+    font-weight: bold;
+}
+
+/* Calendar */
+
+.month-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.month-nav a {
+    display: inline-block;
+    background: var(--surface);
+    padding: 10px 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.month-nav a:hover {
+    background: var(--primary-soft);
+    text-decoration: none;
+}
+
+.calendar {
+    table-layout: fixed;
+    min-width: 700px;
+}
+
+.calendar th {
+    text-align: center;
+}
+
+.calendar td {
+    height: 120px;
+    width: 14.28%;
+}
+
+.calendar td.pad {
+    background: var(--border);
+}
+
+.calendar td strong {
+    display: inline-block;
+    min-width: 2em;
+    margin-bottom: 8px;
+    font-size: 1rem;
+}
+
+.calendar td.today {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.calendar td.today strong {
+    background: var(--primary);
+    color: white;
+    border-radius: 999px;
+    text-align: center;
+}
+
+.task {
+    padding: 8px;
+    margin-top: 6px;
+    border-radius: 8px;
+    color: #18212c;
+    font-size: 0.85rem;
+}
+
+/* Smaller screens */
+
+@media (max-width: 768px) {
+    main {
+        padding: 16px;
+    }
+
+    .site-header {
+        padding: 12px 16px;
+    }
+
+    th, td {
+        padding: 8px;
+    }
+
+    .calendar td {
+        height: 90px;
+    }
+}

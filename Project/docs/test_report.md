@@ -1,5 +1,23 @@
 # Test Report — Team [NN]
 
+## Issue 24 — 100-task homepage performance
+
+### Test setup
+- Create exactly 100 tasks in the dedicated test database, not the shared team
+  database.
+- Run the Flask homepage through `app.test_client()`.
+- Measure the complete request and template-rendering time with
+  `time.perf_counter()`.
+- Pass when the measured time is under 1.000 seconds.
+
+### Result
+- Automated test: `Project/tests/test_performance.py`
+- Command:
+  `py -3.12 -m pytest -q tests/test_performance.py`
+- Pass criteria: `elapsed < 1.0`
+- Result: `PASSED` — homepage loaded with 100 tasks in `0.748 seconds`
+  under the 1.000-second requirement.
+
 ## Summary
 *Is this software fit to release? Answer in the first two sentences, then justify it.*
 

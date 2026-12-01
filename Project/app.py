@@ -6,6 +6,7 @@ import pymysql
 from typing import Any
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from werkzeug.exceptions import BadRequest, NotFound
 
 load_dotenv()
 
@@ -17,6 +18,7 @@ from src.tomorrow import tomorrow
 from src.next import next as next_task
 from src.overdue import overdue   # renamed so it doesn't hide Python's next()
 from src.category import category_colour, category_key, category_label, known_categories
+from src.database import connect as database_connect
 from src.priority import (PRIORITY_LEVELS, normalise_priority, priority_colour,
                           priority_label, set_priority, get_priorities)
 
@@ -36,40 +38,15 @@ NO_PRIORITY_RANK = len(PRIORITY_LEVELS)
 # connections
 
 def connect():
-    """Open a NEW connection to the application database (SE101_DB_* variables)."""
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
-    missing = ["SE101_DB_" + n for n in names if not os.environ.get("SE101_DB_" + n)]
-    if missing:
-        raise RuntimeError("Not set in the environment: " + ", ".join(missing))
-
-    host = os.environ["SE101_DB_HOST"]
-    ca = os.environ.get("SE101_DB_CA")
-    if ca:
-        ssl_opts = {"ca": ca}
-    elif host in ("localhost", "127.0.0.1", "::1"):
-        ssl_opts = None   # loopback traffic can't be seen by other machines
-    else:
-        raise RuntimeError(f"SE101_DB_CA is not set, and {host} is not this machine. "
-                           "Download ca.pem and set SE101_DB_CA to its full path.")
-
-    return pymysql.connect(
-        host=host,
-        port=int(os.environ["SE101_DB_PORT"]),
-        user=os.environ["SE101_DB_USER"],
-        password=os.environ["SE101_DB_PASSWORD"],
-        database=os.environ["SE101_DB_NAME"],
-        ssl=ssl_opts,
+    """Open a configured application connection with dictionary rows."""
+    return database_connect(
         cursorclass=pymysql.cursors.DictCursor,
+        found_rows=True,
     )
 
 
 def with_connection(func, *args):
-    """
-    Call func(*args, connection) on a fresh connection. Only the functions that
-    take a connection (delete, next) go through here; add, update, today and
-    tomorrow open their own. Some functions close the connection themselves, so
-    only close it here if it is still open.
-    """
+    """Call ``func(*args, connection)`` and close the connection opened here."""
     conn = connect()
     try:
         return func(*args, conn)
@@ -142,6 +119,55 @@ def filter_tasks(tasks, tag):
     if not tag:
         return tasks
     return [task for task in tasks if task.get("type") == tag]
+
+
+def load_homepage_tasks():
+    """Load all task data once and derive the homepage views in memory."""
+    connection = connect()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT item, type, started, due, done, priority "
+                "FROM ToDoData"
+            )
+            tasks = [as_dict(row) for row in cursor.fetchall()]
+    finally:
+        connection.close()
+
+    today_date = date.today()
+    tomorrow_date = today_date + timedelta(days=1)
+    tasks_today = []
+    tasks_tomorrow = []
+    pending = []
+
+    for task in tasks:
+        if task["done"] is not None:
+            continue
+
+        due = task["due"]
+        due_date = due.date() if isinstance(due, datetime) else due
+
+        if due_date == today_date:
+            tasks_today.append(task)
+        if due_date == tomorrow_date:
+            tasks_tomorrow.append(task)
+        if due is not None:
+            pending.append(task)
+
+    next_task = min(
+        pending,
+        key=lambda task: (
+            task["due"],
+            PRIORITY_RANK.get(task.get("priority"), NO_PRIORITY_RANK),
+            str(task["item"]),
+        ),
+    ) if pending else None
+
+    return (
+        sort_tasks_by_due_and_priority(tasks_today),
+        sort_tasks_by_due_and_priority(tasks_tomorrow),
+        [next_task] if next_task is not None else [],
+    )
 
 
 @app.template_filter("dt_input")
@@ -251,6 +277,8 @@ def calendar_view():
     following = last_day + timedelta(days=1) if last_day < date.max else None
 
     weeks = calendar.monthcalendar(year, month)
+    # only highlight a day when the month on screen is the current one
+    today_day = current.day if (year, month) == (current.year, current.month) else None
 
     connection = connect()
     try:
@@ -268,6 +296,8 @@ def calendar_view():
         "calendar.html",
         year=year,
         month=month,
+        month_name=calendar.month_name[month],
+        today_day=today_day,
         previous=previous,
         following=following,
         weeks=weeks,
@@ -279,17 +309,24 @@ def calendar_view():
 def index():
     tasks_overdue = safe("overdue tasks", lambda: [as_dict(t) for t in with_connection(overdue, now())], [])
     tag = request.args.get("tag", "").strip()
-    tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
-    tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
-    tasks_next = safe("the next task",
-                      lambda: [as_dict(with_connection(next_task))], [])
-    priorities = safe("priorities", get_priorities, {})
-    for tasks in (tasks_today, tasks_tomorrow, tasks_next):
-        for task in tasks:
-            task["priority"] = priorities.get(task["item"])
-    tasks_today = sort_tasks_by_due_and_priority(tasks_today)
-    tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
-    tasks_next = sort_tasks_by_due_and_priority(tasks_next)
+    if app.config.get("PERFORMANCE_TESTING") or not app.config.get("TESTING"):
+        tasks_today, tasks_tomorrow, tasks_next = safe(
+            "homepage tasks",
+            load_homepage_tasks,
+            ([], [], []),
+        )
+    else:
+        tasks_today = safe("today's tasks", lambda: [as_dict(t) for t in today()], [])
+        tasks_tomorrow = safe("tomorrow's tasks", lambda: [as_dict(t) for t in tomorrow()], [])
+        tasks_next = safe("the next task",
+                          lambda: [as_dict(with_connection(next_task))], [])
+        priorities = safe("priorities", get_priorities, {})
+        for tasks in (tasks_today, tasks_tomorrow, tasks_next):
+            for task in tasks:
+                task["priority"] = priorities.get(task["item"])
+        tasks_today = sort_tasks_by_due_and_priority(tasks_today)
+        tasks_tomorrow = sort_tasks_by_due_and_priority(tasks_tomorrow)
+        tasks_next = sort_tasks_by_due_and_priority(tasks_next)
     categories = known_categories(tasks_today + tasks_tomorrow + tasks_next)
 
     all_tasks = tasks_today + tasks_tomorrow + tasks_next
@@ -300,7 +337,21 @@ def index():
 
     return render_template("index.html", tasks_overdue=tasks_overdue, tasks_today=tasks_today,
                            tasks_tomorrow=tasks_tomorrow, tasks_next=tasks_next,
-                           tags=tags, selected_tag=tag)
+                           tags=tags, selected_tag=tag, categories=categories)
+
+
+# error pages: keep the site header and a way back, instead of Flask's bare page
+
+@app.errorhandler(BadRequest)
+def bad_request(error):
+    return render_template("error.html", title="Something was wrong with that request",
+                           message=error.description), 400
+
+
+@app.errorhandler(NotFound)
+def not_found(error):
+    return render_template("error.html", title="Page not found",
+                           message="There is no page at this address."), 404
 
 
 @app.route("/add", methods=["POST"])
@@ -308,9 +359,13 @@ def add_task():
     def action():   # in add_task
         priority = normalise_priority(request.form.get("priority"))   # a bad value saves nothing
         task = task_from_form()
-        add(task)
-        if priority:
-            set_priority(task[0], priority)
+
+        def save(connection):
+            add(task, connection)
+            if priority:
+                set_priority(task[0], priority, connection)
+
+        with_connection(save)
     return run_action("Task added.", "Could not add task", action)
 
 
@@ -319,8 +374,12 @@ def update_task():
     def action():   # in update_task
         priority = normalise_priority(request.form.get("priority"))
         task = task_from_form(for_update=True)
-        update(task)
-        set_priority(task[0], priority)       # blank clears the priority
+
+        def save(connection):
+            update(task, connection)
+            set_priority(task[0], priority, connection)  # blank clears the priority
+
+        with_connection(save)
     return run_action("Task updated.", "Could not update task", action)
 
 
@@ -340,8 +399,7 @@ def complete_task():
         if not item:
             raise ValueError("item cannot be empty")
 
-        connection = connect()
-        try:
+        def complete(connection):
             with connection.cursor() as cursor:
                 cursor.execute(
                     "SELECT item, type, started, due, done "
@@ -349,21 +407,22 @@ def complete_task():
                     (item,),
                 )
                 task = cursor.fetchone()
-        finally:
-            connection.close()
 
-        if task is None:
-            raise ValueError("a task with that item does not exist")
+            if task is None:
+                raise ValueError("a task with that item does not exist")
 
-        update(
-            (
-                task["item"],
-                task["type"],
-                task["started"],
-                task["due"],
-                datetime.now().replace(microsecond=0),
+            update(
+                (
+                    task["item"],
+                    task["type"],
+                    task["started"],
+                    task["due"],
+                    datetime.now().replace(microsecond=0),
+                ),
+                connection,
             )
-        )
+
+        with_connection(complete)
 
     return run_action(
         "Great job! You did it! Task completed.",

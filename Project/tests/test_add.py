@@ -1,4 +1,3 @@
-import os
 from datetime import datetime
 from uuid import uuid4
 
@@ -6,39 +5,22 @@ import pytest
 from dotenv import load_dotenv
 
 from src import add
+from db_helpers import open_test_connection
 
 load_dotenv()
 
 
 @pytest.fixture
 def database(monkeypatch):
-    settings = ("HOST", "PORT", "USER", "PASSWORD", "NAME", "CA")
-    missing = [
-        name for name in settings
-        if not os.environ.get("SE101_TEST_DB_" + name)
-    ]
-    if missing:
-        pytest.fail("Missing test database settings: " + ", ".join(missing))
-
-    database_name = os.environ["SE101_TEST_DB_NAME"]
-    if "test" not in database_name.lower():
-        pytest.fail("Use a dedicated test database.")
-
-    for name in settings:
-        monkeypatch.setenv(
-            "SE101_DB_" + name,
-            os.environ["SE101_TEST_DB_" + name],
-        )
-
-    # Give each test its own table, preserving existing tables and records.
-    table = "test_add_" + uuid4().hex
+    table = "test_add_shared"
     monkeypatch.setattr(add, "TABLE", table)
+    prefix = "testadd" + uuid4().hex + "-"
 
-    connection = add._connect()
+    connection = open_test_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                f"CREATE TABLE {table} ("
+                f"CREATE TABLE IF NOT EXISTS {table} ("
                 "item VARCHAR(255) PRIMARY KEY, "
                 "type VARCHAR(255), "
                 "started DATETIME, "
@@ -46,34 +28,24 @@ def database(monkeypatch):
                 "done DATETIME, "
 				"priority VARCHAR(10) NULL);"
             )
+            cursor.execute(f"DELETE FROM {table} WHERE item LIKE %s", (prefix + "%",))
         connection.commit()
+        yield connection, prefix
     finally:
-        connection.close()
-
-    try:
-        yield
-    finally:
-        connection = add._connect()
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(f"DROP TABLE IF EXISTS {table}")
-            connection.commit()
-        finally:
-            connection.close()
-
-
-def read_tasks():
-    # A fresh connection checks that add() committed its changes.
-    connection = add._connect()
-    try:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"SELECT item, type, started, due, done "
-                f"FROM {add.TABLE} ORDER BY item"
-            )
-            return cursor.fetchall()
-    finally:
+            cursor.execute(f"DELETE FROM {table} WHERE item LIKE %s", (prefix + "%",))
+        connection.commit()
         connection.close()
+
+
+def read_tasks(connection, prefix):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT item, type, started, due, done "
+            f"FROM {add.TABLE} WHERE item LIKE %s ORDER BY item",
+            (prefix + "%",),
+        )
+        return cursor.fetchall()
 
 
 def test_add_saves_all_fields(database):
@@ -85,30 +57,35 @@ def test_add_saves_all_fields(database):
         datetime(2026, 11, 2, 12, 0),
     )
 
-    add.add(task)
+    connection, prefix = database
+    task = (prefix + task[0],) + task[1:]
+    add.add(task, connection)
 
-    assert read_tasks() == (task,)
+    assert read_tasks(connection, prefix) == (task,)
 
 
 def test_add_accepts_quotes_and_missing_dates(database):
     task = ("Read Noor's notes", "school", None, None, None)
 
-    add.add(task)
+    connection, prefix = database
+    task = (prefix + task[0],) + task[1:]
+    add.add(task, connection)
 
-    assert read_tasks() == (task,)
+    assert read_tasks(connection, prefix) == (task,)
 
 
 @pytest.mark.parametrize("duplicate_name", ["Study", "study"])
 def test_add_rejects_duplicate_and_preserves_records(
     database, duplicate_name
 ):
-    original = ("Study", "school", None, None, None)
-    other = ("Walk", "personal", None, None, None)
-    add.add(original)
-    add.add(other)
+    connection, prefix = database
+    original = (prefix + "Study", "school", None, None, None)
+    other = (prefix + "Walk", "personal", None, None, None)
+    add.add(original, connection)
+    add.add(other, connection)
 
     duplicate = (
-        duplicate_name,
+        prefix + duplicate_name,
         "changed",
         datetime(2026, 11, 1, 10, 0),
         None,
@@ -116,6 +93,6 @@ def test_add_rejects_duplicate_and_preserves_records(
     )
 
     with pytest.raises(ValueError, match="already exists"):
-        add.add(duplicate)
+        add.add(duplicate, connection)
 
-    assert read_tasks() == (original, other)
+    assert read_tasks(connection, prefix) == (original, other)

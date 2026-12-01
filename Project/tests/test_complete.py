@@ -91,12 +91,22 @@ def fake_db(monkeypatch):
         return connection
 
     def fake_with_connection(func, *args):
-        if state.views["next"] is None:
-            raise ValueError("nothing pending")
-        return state.views["next"]
+        if func is webapp.next_task:
+            if state.views["next"] is None:
+                raise ValueError("nothing pending")
+            return state.views["next"]
+        connection = webapp.connect()
+        try:
+            return func(*args, connection)
+        finally:
+            if connection.open:
+                connection.close()
+
+    def fake_update(task, connection=None):
+        state.updated.append(task)
 
     monkeypatch.setattr(webapp, "connect", fake_connect)
-    monkeypatch.setattr(webapp, "update", state.updated.append)
+    monkeypatch.setattr(webapp, "update", fake_update)
     monkeypatch.setattr(webapp, "today", lambda: state.views["today"])
     monkeypatch.setattr(webapp, "tomorrow", lambda: state.views["tomorrow"])
     monkeypatch.setattr(webapp, "with_connection", fake_with_connection)

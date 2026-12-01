@@ -1,80 +1,77 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>To-Do</title>
-  <style>
-    body { font-family: sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
-    table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
-    th, td { border: 1px solid #ccc; padding: .4rem; text-align: left; vertical-align: top; }
-    .flash { background: #eef; border: 1px solid #99c; padding: .5rem; margin: .5rem 0; }
-    form.inline { display: inline; }
-    label { display: block; margin: .3rem 0; }
-    .overdue { color: #b00020; font-weight: bold;}
-	.priority-high { color: #b00020; font-weight: bold; }
-	.priority-medium { color: #e65100; font-weight: bold; }
-	.priority-low { color: #2e7d32; font-weight: bold; }
-    .category { display: inline-block; padding: .1rem .5rem; border-radius: 1rem;
-                color: #111; white-space: nowrap; }
-    .category.none { font-style: italic; }
-  </style>
-</head>
-<body>
-  <h1>To-Do</h1>
+{% extends "base.html" %}
 
-  <form method="get" action="{{ url_for('index') }}">
-    <label>
-      Filter by tag
-      <select name="tag">
-        <option value="">Show all</option>
-        {% for tag in tags %}
-        <option value="{{ tag }}" {% if tag == selected_tag %}selected{% endif %}>
-          {{ tag }}
-        </option>
-        {% endfor %}
-      </select>
-    </label>
-    <button type="submit">Apply filter</button>
-  </form>
+{% block title %}Tasks{% endblock %}
 
-  <a href="{{ url_for('calendar_view') }}">View Calendar</a>
-  {% for message in get_flashed_messages() %}
-    <div class="flash">{{ message }}</div>
-  {% endfor %}
+{% block content %}
+  <div class="page-header">
+    <h1>Your tasks</h1>
+    <p class="page-intro">Add a task below. Each list shows what is still to do, with the time left
+      until it is due; use the buttons on a row to complete, edit or delete it.</p>
+  </div>
 
-  <h2>Add a task</h2>
-  <form method="post" action="{{ url_for('add_task') }}">
-    <label>Item <input name="item" required></label>
-    <label>Category <input name="type" list="categories" placeholder="e.g. school"></label> 
-    <label>Started <input type="datetime-local" name="started"> (blank = now)</label>
-    <label>Due <input type="datetime-local" name="due" required></label>
-	<label>Priority
-		<select name="priority">
-			<option value="">No priority</option>
-		{% for level in PRIORITY_LEVELS %}<option value="{{ level }}">{{ level }}</option></option>{% endfor %}
-		</select>
-	</label>
-    <button type="submit">Add</button>
-    <datalist id="categories">
-    {% for c in categories %}<option value="{{ c }}">{% endfor %}
-    </datalist>
+  <section class="card add-task">
+    <h2>Add a task</h2>
+    <form method="post" action="{{ url_for('add_task') }}">
+      <div class="form-grid">
+        <label>Task name <span class="required">(required)</span>
+          <input name="item" required placeholder="e.g. Physics lab report">
+        </label>
+        <label>Due <span class="required">(required)</span>
+          <input type="datetime-local" name="due" required>
+        </label>
+        <label>Category
+          <input name="type" list="categories" placeholder="e.g. School">
+        </label>
+        <label>Priority
+          <select name="priority">
+            <option value="">No priority</option>
+            {% for level in PRIORITY_LEVELS %}<option value="{{ level }}">{{ level }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Started
+          <input type="datetime-local" name="started">
+          <span class="hint">Leave blank to use the current time.</span>
+        </label>
+      </div>
+      <button type="submit">Add task</button>
+      <datalist id="categories">
+        {% for c in categories %}<option value="{{ c }}">{% endfor %}
+      </datalist>
+    </form>
+  </section>
+
+  <form class="toolbar" method="get" action="{{ url_for('index') }}">
+    <label for="tag-filter">Filter by category</label>
+    <select id="tag-filter" name="tag">
+      <option value="">Show all</option>
+      {% for tag in tags %}
+      <option value="{{ tag }}" {% if tag == selected_tag %}selected{% endif %}>
+        {{ tag }}
+      </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="secondary">Apply filter</button>
+    {% if selected_tag %}
+    <span class="filter-status">Showing only <strong>{{ selected_tag }}</strong> tasks.
+      <a href="{{ url_for('index') }}">Clear filter</a></span>
+    {% endif %}
   </form>
 
   {% macro task_table(tasks, empty_text) %}
     {% if tasks %}
-      <table>
+      <div class="table-wrap">
+      <table class="task-table">
         <tr><th>Item</th><th>Priority</th><th>Category</th><th>Due</th><th>Done</th><th>Countdown</th><th>Actions</th></tr>
         {% for t in tasks %}
-		{% set p_colour = t.priority | priority_colour %}
         {% set p_label = t.priority | priority_label %}
         <tr>
           <td>{{ t.item }}</td>
-		  <td>
+          <td>
             {% if t.priority in PRIORITY_LEVELS %}
-				<span class="priority-{{ t.priority | lower }}">{{ p_label }}</span>
-			{% else %}
-				{{ p_label }}
-			{% endif %}
+              <span class="priority-{{ t.priority | lower }}">{{ p_label }}</span>
+            {% else %}
+              {{ p_label }}
+            {% endif %}
           </td>
           <td>
             <span class="category{{ ' none' if not (t.type | category_key) }}"
@@ -88,6 +85,13 @@
             {% endif %}
           </td>
           <td>
+            <div class="actions">
+            {% if not t.done %}
+            <form class="inline" method="post" action="{{ url_for('complete_task') }}">
+              <input type="hidden" name="item" value="{{ t.item }}">
+              <button type="submit">Mark complete</button>
+            </form>
+            {% endif %}
             <details>
               <summary>Edit</summary>
               <form method="post" action="{{ url_for('update_task') }}">
@@ -95,35 +99,32 @@
                 <input type="hidden" name="done_at" value="{{ t.done | dt_input }}">
                 <label>Category <input name="type" list="categories" value="{{ t.type or '' }}"></label>
                 <label>Started <input type="datetime-local" name="started" value="{{ t.started | dt_input }}"></label>
-				<label>Priority
-					<select name="priority">
-						<option value="">No priority</option>
-						{% for level in PRIORITY_LEVELS %}
-						<option value="{{ level }}" {% if t.priority == level %}selected{% endif %}>{{ level }}</option>
-						{% endfor %}
-					</select>
-				</label>
+                <label>Priority
+                  <select name="priority">
+                    <option value="">No priority</option>
+                    {% for level in PRIORITY_LEVELS %}
+                    <option value="{{ level }}" {% if t.priority == level %}selected{% endif %}>{{ level }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
                 <label>Due <input type="datetime-local" name="due" value="{{ t.due | dt_input }}" required></label>
-                <label><input type="checkbox" name="done" {{ "checked" if t.done }}> Done</label>
-                <button type="submit">Save</button>
+                <label class="checkbox"><input type="checkbox" name="done" {{ "checked" if t.done }}> Done</label>
+                <button type="submit">Save changes</button>
               </form>
             </details>
-            <form class="inline" method="post" action="{{ url_for('delete_task') }}">
+            <form class="inline delete-form" method="post" action="{{ url_for('delete_task') }}"
+                  data-item="{{ t.item }}">
               <input type="hidden" name="item" value="{{ t.item }}">
-              <button type="submit">Delete</button>
+              <button type="submit" class="danger">Delete</button>
             </form>
-            {% if not t.done %}
-            <form class="inline" method="post" action="{{ url_for('complete_task') }}">
-              <input type="hidden" name="item" value="{{ t.item }}">
-              <button type="submit">Mark complete</button>
-            </form>
-            {% endif %}
+            </div>
           </td>
         </tr>
         {% endfor %}
       </table>
+      </div>
     {% else %}
-      <p>{{ empty_text }}</p>
+      <p class="empty">{{ empty_text }}</p>
     {% endif %}
   {% endmacro %}
 
@@ -132,16 +133,24 @@
     {{ task_table(tasks_overdue, "No overdue tasks.") }}
   </section>
 
-  <h2>Next</h2>
-  {{ task_table(tasks_next, "Nothing pending.") }}
+  <section class="task-section">
+    <h2>Next</h2>
+    {{ task_table(tasks_next, "Nothing pending.") }}
+  </section>
 
-  <h2>Today</h2>
-  {{ task_table(tasks_today, "Nothing due today.") }}
+  <section class="task-section">
+    <h2>Today</h2>
+    {{ task_table(tasks_today, "Nothing due today.") }}
+  </section>
 
-  <h2>Tomorrow</h2>
-  {{ task_table(tasks_tomorrow, "Nothing due tomorrow.") }}
+  <section class="task-section">
+    <h2>Tomorrow</h2>
+    {{ task_table(tasks_tomorrow, "Nothing due tomorrow.") }}
+  </section>
+{% endblock %}
 
-    <script>
+{% block scripts %}
+<script>
   // Live countdown: the server prints the first value, this keeps it ticking.
   function formatCountdown(ms) {
     let seconds = Math.trunc(ms / 1000);
@@ -172,7 +181,14 @@
 
   tick();
   setInterval(tick, 1000);
-</script>
 
-</body>
-</html>
+  // Ask before deleting, so a slip of the mouse does not lose a task.
+  document.querySelectorAll(".delete-form").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!confirm('Delete "' + form.dataset.item + '"? This cannot be undone.')) {
+        event.preventDefault();
+      }
+    });
+  });
+</script>
+{% endblock %}
