@@ -295,11 +295,13 @@ def test_home_page_groups_tasks(db):
     db.store("finished", due=at(0), done=at(0))
     db.store("no due date")
 
-    today, tomorrow, upcoming = webapp.load_homepage_tasks()
+    today, tomorrow, upcoming, everything = webapp.load_homepage_tasks()
 
     assert names(today) == ["early today", "late today"]
     assert names(tomorrow) == ["tomorrow"]
     assert names(upcoming) == ["early today"]
+    assert names(everything) == ["early today", "finished", "late today", "tomorrow",
+                                 "next week", "no due date"]
     assert db.all_closed
 
 
@@ -335,7 +337,10 @@ def test_home_page_with_nothing_pending(db):
     db.store("finished", due=at(0), done=at(0))
     db.store("no due date")
 
-    assert webapp.load_homepage_tasks() == ([], [], [])
+    *pending, everything = webapp.load_homepage_tasks()
+
+    assert pending == [[], [], []]
+    assert names(everything) == ["finished", "no due date"]
 
 
 def test_home_page_closes_its_connection_after_an_error(db):
