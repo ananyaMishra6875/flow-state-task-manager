@@ -129,19 +129,30 @@ form.inline {
     font-style: italic;
 }
 
-.overdue, .priority-high {
+.overdue {
     color: #b91c1c;
     font-weight: bold;
 }
 
-.priority-medium {
-    color: #b45309;
+.priority-high,
+.priority-medium,
+.priority-low {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
     font-weight: bold;
 }
 
+.priority-high {
+    color: #fff;
+}
+
+.priority-medium {
+    color: #111;
+}
+
 .priority-low {
-    color: #15803d;
-    font-weight: bold;
+    color: #fff;
 }
 
 .task {
