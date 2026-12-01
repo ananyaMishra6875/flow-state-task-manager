@@ -24,10 +24,10 @@ We recommend holding the release until the regression suite has been run on the 
 
 ## Results by category
 | Level | Cases | Passed | Failed | Notes |
-|---|---|---|---|---|
-| Unit | | | | |
-| Integration | | | | |
-| System | | | | |
+|---|---:|---:|---:|---|
+| Unit | — | — | — | Current totals still to be verified. |
+| Integration | 9 | 9 | 0 | Latest Flask smoke run with a simulated database. |
+| System | — | — | — | Current totals still to be verified. |
 
 ## Defects outstanding
 | ID | Severity | Description | Why it is still open |
@@ -68,6 +68,8 @@ server. It does not matter; starting Flask by hand checks it.
 Nine cases in `tests/test_smoke.py`. No database or network; under one second. From `Project/`:
 
     python3 -m pytest -m smoke
+
+Latest #31 run: 9 passed, 0 failed in 0.14 seconds (`python -m pytest -v tests/test_smoke.py`). The suite checked the Tasks and Calendar pages, task creation, editing, completion, deletion, and how the homepage handles a simulated database failure.
 
 1. The home page loads with no tasks.
 2. The home page lists a stored task with its category and priority.
@@ -115,7 +117,4 @@ skipped, 1 expected failure**. The skipped database tests still need a run. Know
 | `test_complete_works_with_the_app_as_configured` | Passes in the full run but fails alone if `FLASK_SECRET_KEY` is not set: `test_filter_tags_independent.py` sets a key for every test after it is imported. Without the key, the app's forms return a server error. |
 
 ## Recommendation
-*What should happen next, given the results above. If you would release: what known risks are you
-accepting, and why are they acceptable? If you would not: what must be fixed first (the issue
-numbers), and what would you test again before deciding? Three to five sentences, consistent with
-your Summary.*
+Hold the release for now. All nine smoke tests passed, but the release candidate still needs a full regression run against a dedicated MySQL test database. Recheck the calendar and countdown failures recorded in #30, then use the new results to decide whether to release.
