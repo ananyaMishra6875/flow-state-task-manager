@@ -5,9 +5,9 @@
 {% block content %}
   <div class="page-header calendar-header">
     <div>
-      <h1>{{ month }}/{{ year }}</h1>
-      <p class="page-intro">{{ month_name }} {{ year }}. Each task is shown on the day it is due,
-        in its category colour.</p>
+      <h1>{{ month_name }} {{ year }}</h1>
+      <p class="page-intro">Each task is shown on the day it is due, in its category colour.</p>
+      <a class="button-link task-view-link" href="{{ url_for('index') }}">Back to Task View</a>
     </div>
 
     <nav class="month-nav" aria-label="Calendar months">
