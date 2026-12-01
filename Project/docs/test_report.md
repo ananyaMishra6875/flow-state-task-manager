@@ -95,7 +95,7 @@ the work the defect belongs to.
 
 | ID | Severity | Description | Why it is still open |
 |---|---|---|---|
-| D-1 | High | Priority labels have no background (#37). High and Low are white text on a white row, so they cannot be read; Medium has lost its colour. `index.html` uses `p_colour`, which is never set. | Came in when #29 was merged (`9debdc0`): the #29 branch set `p_colour`, but the merge lost that line. Caught by two tests in `test_priority.py`, but they are skipped without a database. Using `t.priority \| priority_colour` instead made all 30 tests in that file pass in a trial; not committed. |
+| D-1 | High | Priority labels have no background (#37). High and Low are white text on a white row, so they cannot be read; Medium has lost its colour. `index.html` uses `p_colour`, which is never set. | Came in when `main` was merged into the #29 branch (`3f292b7`): the line that sets `p_colour` was lost. #29 itself was correct up to `085fcd5`. Caught by two tests in `test_priority.py`, but they are skipped without a database. Using `t.priority \| priority_colour` instead made all 30 tests in that file pass in a trial; not committed. |
 | D-2 | High | Exported deadlines are wrong (US-12, #23). Local times are written as UTC: a task due 23:59 on 15 December exports as `20261215T235900Z`, which is 18:59 in Waterloo (5 hours early; 4 in summer). | Found in this run. `test_calendar_export_independent.py` expects the wrong value (14:30 as `143000Z`), so it passes. |
 | D-3 | Medium | Filtering by category does not filter the Overdue section (US-8, #18 and #25). Filtering by Work still listed an overdue School task. | Found in this run. The section was added after the filter; no test covers both. |
 | D-4 | Medium | The calendar returns a bare "Internal Server Error" if the database cannot be reached (UC-6, #19). The home page shows a message. | Found in this run. The smoke suite checks only the home page. |
@@ -224,7 +224,7 @@ run, where `test_filter_tags_independent.py` sets a key. `test_countdown_web.py`
 with a key, because it also relies on that file turning on `TESTING`.
 
 ## Recommendation
-Do not release v1.0 yet. Fix D-1 (from the merge of #29) and D-2 (from #23) first, correct the export test that
+Do not release v1.0 yet. Fix D-1 (from the merge in #29) and D-2 (from #23) first, correct the export test that
 expects the wrong time, and repair the two stale tests in D-14 (from #25); all are small changes.
 Then rerun the full regression suite with a MySQL test database, repeat system cases 7 and 11 and
 browser checks 4 and 9, and import an exported file into a real calendar. If D-1 and D-2
