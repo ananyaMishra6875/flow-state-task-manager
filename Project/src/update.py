@@ -1,4 +1,4 @@
-"""The To-Do list, stored in the team's MySQL database.
+"""Update tasks in the configured MySQL ToDoData table.
 
 A task is a tuple (item, type, started, due, done). The item identifies the task.
 
@@ -11,14 +11,15 @@ import pymysql
 
 from src.database import connect
 
-TABLE = "ToDoData"   # tests point this at a throwaway table instead
+TABLE = "ToDoData"  # Tests may override this to use an isolated table.
 
 
 def update(task, connection=None):
     """Update an existing task using its item as the identifier.
 
-    task is (item, type, started, due, done).
-    Raises ValueError if the task does not exist.
+    ``task`` is (item, type, started, due, done). Commit on success; roll back
+    and re-raise errors. Raises ValueError if no row is updated. If ``connection``
+    is omitted, open and close one.
     """
     item, task_type, started, due, done = task
 

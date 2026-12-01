@@ -56,7 +56,7 @@ def with_connection(func, *args):
 # helpers
 
 def as_dict(row: Any) -> dict[str, Any]:
-    """Accept a task as a dict or as an (item, type, started, due, done) tuple."""
+    """Return a dict row as-is or map a task tuple to its matching field names."""
     return row if isinstance(row, dict) else dict(zip(FIELDS, row))
 
 
@@ -88,23 +88,23 @@ def task_from_form(for_update=False):
 
 
 def run_action(success, failure, action):
-    """Run action(); show the outcome as a flash message; always redirect home."""
+    """Run action(), flash its outcome, and redirect to the index."""
     try:
         action()
         flash(success)
-    except ValueError as error:           # expected: duplicate, unknown item, bad date
+    except ValueError as error:           # expected: duplicate, unknown item, or invalid input
         flash(f"{failure}: {error}")
-    except Exception:                     # unexpected: log it, keep the page working
+    except Exception:                     # unexpected: log it and flash a generic failure
         app.logger.exception(failure)
         flash(f"{failure}: unexpected error (see the server log)")
     return redirect(url_for("index"))
 
 
 def safe(label, call, empty):
-    """Run call() for the home page; an empty result or a failure must not break it."""
+    """Return call()'s result or ``empty`` after a logged unexpected failure."""
     try:
         return call()
-    except ValueError:                    # today(), tomorrow(), next() raise when empty
+    except ValueError:                    # next() raises when no unfinished task exists
         return empty
     except Exception:
         app.logger.exception("could not load %s", label)
@@ -113,7 +113,7 @@ def safe(label, call, empty):
 
 
 def filter_tasks(tasks, tag):
-    """Return tasks whose category matches tag, or all tasks when tag is empty."""
+    """Return tasks whose category exactly equals tag, or all tasks when tag is empty."""
     if not tag:
         return tasks
     return [task for task in tasks if task.get("type") == tag]
@@ -179,7 +179,7 @@ def dt_show(value):
     return value.strftime("%Y-%m-%d %H:%M") if isinstance(value, datetime) else (value or "")
 
 def format_countdown(due, current=None):
-    """Time left until task is due"""
+    """Format time remaining or overdue; return an empty string for non-datetimes."""
     if not isinstance(due, datetime):
         return ""
     seconds = int((due - (current or datetime.now())).total_seconds())
@@ -204,7 +204,7 @@ def format_countdown(due, current=None):
 def countdown(value):
     return format_countdown(value)
 
-# category badges: {{ t.type | category_colour }} etc. in the template
+# Category badge filters used by index.html.
 app.add_template_filter(category_colour, "category_colour")
 app.add_template_filter(category_label, "category_label")
 app.add_template_filter(category_key, "category_key")
@@ -224,15 +224,14 @@ def _priority_sort_key(task: dict[str, Any]) -> tuple[int, str]:
 def _due_sort_key(task: dict[str, Any]) -> tuple[int, float]:
     due = task.get("due")
     if isinstance(due, datetime):
-        # Group by (date, timestamp) so identical timestamps or same-day ties
-        # resolve cleanly through _priority_sort_key.
+        # Timestamps order dated tasks; priority and item break exact-time ties.
         return (0, due.timestamp())
     # Tasks without a due datetime sort after dated ones and order by priority.
     return (1, 0.0)
 
 
 def sort_tasks_by_due_and_priority(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Order tasks by due time, breaking ties (same time or missing due time) by priority."""
+    """Order dated tasks by due time, then priority and item; undated tasks come last."""
     return sorted(
         tasks,
         key=lambda t: (

@@ -1,4 +1,4 @@
-"""The To-Do list, stored in the team's MySQL database.
+"""Insert tasks into the configured MySQL ToDoData table.
 
 A task is a tuple (item, type, started, due, done). The item identifies the task.
 
@@ -11,14 +11,15 @@ import pymysql
 
 from src.database import connect
 
-TABLE = "ToDoData"   # tests point this at a throwaway table instead
+TABLE = "ToDoData"
 
 
 def add(task, connection=None):
-    """Add task, a tuple (item, type, started, due, done).
+    """Insert a five-field task tuple into ToDoData.
 
-    Raises ValueError if a task with the same item already exists; the existing task is
-    left unchanged. Items that differ only in case count as the same item.
+    If ``connection`` is omitted, open and close a connection here. Commit on success.
+    MySQL integrity errors are raised as ValueError with duplicate-item wording; whether
+    differently cased item values conflict depends on the column's database collation.
     """
     owns_connection = connection is None
     if owns_connection:

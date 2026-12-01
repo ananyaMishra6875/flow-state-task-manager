@@ -71,8 +71,12 @@ def priority_label(value):
 def set_priority(item, priority, connection=None):
     """Save the priority of the task whose item is `item`. None or blank clears it.
 
-    Raises ValueError if the priority is not a known level (nothing is saved) or if
-    no task has that item.
+    Commit on success and roll back on error. Raises ValueError for an invalid
+    priority or when the update reports no affected row. With an owned connection,
+    FOUND_ROWS makes an unchanged priority count as a matched row; a supplied
+    connection's row-count behavior is preserved.
+
+    If ``connection`` is omitted, open and close one.
     """
     level = normalise_priority(priority)   # check before touching the database
 
@@ -101,7 +105,11 @@ def set_priority(item, priority, connection=None):
 
 
 def get_priorities(connection=None):
-    """Return {item: priority} for every task; the priority is None if it has none."""
+    """Return ``{item: priority}`` for every task, using a DictCursor.
+
+    A task without a priority maps to None. If ``connection`` is omitted, open
+    and close one.
+    """
     owns_connection = connection is None
     if owns_connection:
         connection = connect(cursorclass=pymysql.cursors.DictCursor)
