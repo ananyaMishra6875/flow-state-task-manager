@@ -22,7 +22,7 @@ PALETTE = (
     "#ffafcc",  # pink
 )
 
-NO_CATEGORY_COLOUR = "#e0e0e0"
+NO_CATEGORY_COLOUR = "#e5e7eb"
 NO_CATEGORY_LABEL = "Uncategorized"
 
 

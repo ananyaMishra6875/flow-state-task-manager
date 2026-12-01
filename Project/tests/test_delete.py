@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
 from src.delete import delete
+from db_helpers import open_test_connection
 
 needs_db = pytest.mark.skipif(
     bool(os.environ.get("SE101_NO_DB")),
@@ -28,33 +29,7 @@ load_dotenv()
 @pytest.fixture
 def connect():
     """Open a connection to YOUR test database using SE101_TEST_DB_* variables."""
-    names = ("HOST", "PORT", "USER", "PASSWORD", "NAME")
-    missing = ["SE101_TEST_DB_" + n for n in names
-               if not os.environ.get("SE101_TEST_DB_" + n)]
-    if missing:
-        pytest.skip("Not set in the environment: " + ", ".join(missing))
-
-    host = os.environ["SE101_TEST_DB_HOST"]
-    name = os.environ["SE101_TEST_DB_NAME"]
-    if "test" not in name.lower():
-        pytest.fail(f"Refusing to run: SE101_TEST_DB_NAME ('{name}') must contain 'test'")
-
-    ca = os.environ.get("SE101_TEST_DB_CA")
-    if ca:
-        ssl_opts = {"ca": ca}
-    elif host in ("localhost", "127.0.0.1", "::1"):
-        ssl_opts = None   # loopback traffic can't be seen by other machines
-    else:
-        pytest.fail(f"SE101_TEST_DB_CA is not set, and {host} is not this machine. "
-                    "Download ca.pem and set SE101_TEST_DB_CA to its full path.")
-
-    conn = pymysql.connect(
-        host=host,
-        port=int(os.environ["SE101_TEST_DB_PORT"]),
-        user=os.environ["SE101_TEST_DB_USER"],
-        password=os.environ["SE101_TEST_DB_PASSWORD"],
-        database=name,
-        ssl=ssl_opts,
+    conn = open_test_connection(
         cursorclass=pymysql.cursors.DictCursor,
     )
     yield conn

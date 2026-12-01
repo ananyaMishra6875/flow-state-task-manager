@@ -1,79 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Calendar</title>
-    <style>
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
+{% extends "base.html" %}
 
-        th, td {
-            border: 1px solid #ccc;
-            padding: 15px;
-            text-align: left;
-            height: 70px;
-            vertical-align: top;
-        }
+{% block title %}Calendar{% endblock %}
 
-        th {
-            background-color: #f0f0f0;
-        }
+{% block content %}
+  <div class="page-header calendar-header">
+    <div>
+      <h1>{{ month }}/{{ year }}</h1>
+      <p class="page-intro">{{ month_name }} {{ year }}. Each task is shown on the day it is due,
+        in its category colour.</p>
+    </div>
 
-        nav { display: flex; gap: 1rem; margin-bottom: 1rem; }
-        nav a { border: 1px solid #aaa; border-radius: 4px; padding: .4rem .7rem; }
-
-        .task {
-            color: #18212c;
-            padding: 5px;
-            margin-top: 5px;
-            border-radius: 4px;
-        }
-    </style>
-</head>
-<body>
-    <h1>{{ month }}/{{ year }}</h1>
-
-    <nav aria-label="Calendar months">
-        {% if previous %}
-        <a rel="prev" href="{{ url_for('calendar_view', year=previous.year, month=previous.month) }}">Previous month</a>
-        {% endif %}
-        {% if following %}
-        <a rel="next" href="{{ url_for('calendar_view', year=following.year, month=following.month) }}">Next month</a>
-        {% endif %}
+    <nav class="month-nav" aria-label="Calendar months">
+      {% if previous %}
+      <a rel="prev" href="{{ url_for('calendar_view', year=previous.year, month=previous.month) }}">Previous month</a>
+      {% endif %}
+      {% if not today_day %}
+      <a href="{{ url_for('calendar_view') }}">This month</a>
+      {% endif %}
+      {% if following %}
+      <a rel="next" href="{{ url_for('calendar_view', year=following.year, month=following.month) }}">Next month</a>
+      {% endif %}
     </nav>
+  </div>
 
-    <table>
-        <tr>
-            <th>Mon</th>
-            <th>Tue</th>
-            <th>Wed</th>
-            <th>Thu</th>
-            <th>Fri</th>
-            <th>Sat</th>
-            <th>Sun</th>
-        </tr>
+  {% if not tasks %}
+  <p class="empty">No tasks are due in {{ month_name }} {{ year }}.</p>
+  {% endif %}
 
-        {% for week in weeks %}
-        <tr>
-            {% for day in week %}
-            <td>
-                {% if day != 0 %}
-                    <strong>{{ day }}</strong>
+  <div class="table-wrap">
+  <table class="calendar">
+    <tr>
+      <th>Mon</th>
+      <th>Tue</th>
+      <th>Wed</th>
+      <th>Thu</th>
+      <th>Fri</th>
+      <th>Sat</th>
+      <th>Sun</th>
+    </tr>
 
-                    {% for task in tasks %}
-                        {% if task.due.year == year and task.due.month == month and task.due.day == day %}
-                            <div class="task" style="background-color: {{ task.type | tag_colour }}">
-                                {{ task.item }}
-                                {% if task.type and task.type.strip() %}<small>({{ task.type.strip() }})</small>{% endif %}
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                {% endif %}
-            </td>
-            {% endfor %}
-        </tr>
+    {% for week in weeks %}
+    <tr>
+      {% for day in week %}
+      {% if day == 0 %}
+      <td class="pad"></td>
+      {% else %}
+      <td class="day{{ ' today' if day == today_day }}"{% if day == today_day %} aria-current="date"{% endif %}>
+        <strong>{{ day }}</strong>
+
+        {% for task in tasks %}
+          {% if task.due.year == year and task.due.month == month and task.due.day == day %}
+            <div class="task" style="background-color: {{ task.type | category_colour }}">
+              {{ task.item }}
+              {% if task.type and task.type.strip() %}<small>({{ task.type.strip() }})</small>{% endif %}
+            </div>
+          {% endif %}
         {% endfor %}
     </table>
 

@@ -1,74 +1,36 @@
-import os
 from datetime import date, datetime, timedelta
-from uuid import uuid4
 
 import pytest
 from dotenv import load_dotenv
 
 from src import tomorrow as todo
+from db_helpers import open_test_connection
 
 load_dotenv()
 
 
 @pytest.fixture
 def database(monkeypatch):
-    settings = ("HOST", "PORT", "USER", "PASSWORD", "NAME", "CA")
-    missing = [
-        name for name in settings
-        if not os.environ.get("SE101_TEST_DB_" + name)
-    ]
-    if missing:
-        pytest.fail("Missing test database settings: " + ", ".join(missing))
-
-    if "test" not in os.environ["SE101_TEST_DB_NAME"].lower():
-        pytest.fail("Use a dedicated test database.")
-
-    for name in settings:
-        monkeypatch.setenv(
-            "SE101_DB_" + name,
-            os.environ["SE101_TEST_DB_" + name],
-        )
-
-    table = "test_tomorrow_" + uuid4().hex
+    table = "test_tomorrow_shared"
     monkeypatch.setattr(todo, "TABLE", table)
 
-    connection = todo._connect()
+    connection = open_test_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                f"CREATE TABLE {table} ("
+                f"CREATE TABLE IF NOT EXISTS {table} ("
                 "item VARCHAR(255) PRIMARY KEY, "
                 "type VARCHAR(255), "
                 "started DATETIME, due DATETIME, done DATETIME, priority VARCHAR(10) NULL)"
             )
+            cursor.execute(f"DELETE FROM {table}")
         connection.commit()
+        yield connection
     finally:
+        with connection.cursor() as cursor:
+            cursor.execute(f"DELETE FROM {table}")
+        connection.commit()
         connection.close()
-
-    def insert(tasks):
-        connection = todo._connect()
-        try:
-            with connection.cursor() as cursor:
-                cursor.executemany(
-                    f"INSERT INTO {table} "
-                    "(item, type, started, due, done) "
-                    "VALUES (%s, %s, %s, %s, %s)",
-                    tasks,
-                )
-            connection.commit()
-        finally:
-            connection.close()
-
-    try:
-        yield insert
-    finally:
-        connection = todo._connect()
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(f"DROP TABLE IF EXISTS {table}")
-            connection.commit()
-        finally:
-            connection.close()
 
 
 def freeze_today(monkeypatch, value):
@@ -84,6 +46,17 @@ def task(item, due, done=None):
     return (item, "school", None, due, done)
 
 
+def insert(connection, tasks):
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            f"INSERT INTO {todo.TABLE} "
+            "(item, type, started, due, done) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            tasks,
+        )
+    connection.commit()
+
+
 def test_tomorrow_filters_boundaries_and_sorts(database, monkeypatch):
     freeze_today(monkeypatch, date(2026, 11, 1))
 
@@ -92,7 +65,7 @@ def test_tomorrow_filters_boundaries_and_sorts(database, monkeypatch):
     beta = task("Beta", datetime(2026, 11, 2, 9))
     late = task("Late", datetime(2026, 11, 2, 23, 59, 59))
 
-    database([
+    insert(database, [
         late,
         beta,
         task("Today", datetime(2026, 11, 1, 23, 59, 59)),
@@ -107,13 +80,13 @@ def test_tomorrow_filters_boundaries_and_sorts(database, monkeypatch):
         midnight,
     ])
 
-    assert todo.tomorrow() == [midnight, alpha, beta, late]
+    assert todo.tomorrow(database) == [midnight, alpha, beta, late]
 
 
 def test_tomorrow_returns_empty_when_nothing_matches(database, monkeypatch):
     freeze_today(monkeypatch, date(2026, 11, 1))
 
-    database([
+    insert(database, [
         task("Today", datetime(2026, 11, 1, 12)),
         task("No due date", None),
         task(
@@ -123,7 +96,7 @@ def test_tomorrow_returns_empty_when_nothing_matches(database, monkeypatch):
         ),
     ])
 
-    assert todo.tomorrow() == []
+    assert todo.tomorrow(database) == []
 
 
 @pytest.mark.parametrize(
@@ -137,6 +110,6 @@ def test_tomorrow_handles_month_and_year_changes(
     next_day = today + timedelta(days=1)
     due = datetime(next_day.year, next_day.month, next_day.day, 12)
     expected = task("Next day", due)
-    database([expected])
+    insert(database, [expected])
 
-    assert todo.tomorrow() == [expected]
+    assert todo.tomorrow(database) == [expected]
