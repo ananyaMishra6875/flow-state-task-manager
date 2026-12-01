@@ -38,7 +38,7 @@
 	<label>Priority
 		<select name="priority">
 			<option value="">No priority</option>
-		{% for level in PRIORITY_LEVELS %}<option value="{{ level }}">{{ level }}</option></option>{% endfor %}
+		{% for level in PRIORITY_LEVELS %}<option value="{{ level }}">{{ level }}</option>{% endfor %}
 		</select>
 	</label>
     <button type="submit">Add</button>
@@ -58,7 +58,8 @@
           <td>{{ t.item }}</td>
 		  <td>
             {% if t.priority in PRIORITY_LEVELS %}
-				<span class="priority-{{ t.priority | lower }}">{{ p_label }}</span>
+				<span class="priority-{{ t.priority | lower }}"
+					  style="background: {{ p_colour }}">{{ p_label }}</span>
 			{% else %}
 				{{ p_label }}
 			{% endif %}
