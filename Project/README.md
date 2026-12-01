@@ -46,11 +46,35 @@ python -m pip install Flask PyMySQL python-dotenv pytest pytest-cov
 
 ## Database configuration
 
-Obtain access to a MySQL database from the team or configure your own
-local MySQL database.
+### Obtaining database settings
 
-For a new database, run the SQL statements in `Project/docs/schema.sql`
-against the selected database to create the required task table.
+Contact a Team 12 member privately to obtain the existing Flow State
+database host, port, username, password, database name, and CA certificate.
+
+Alternatively, use your own local MySQL database.
+
+### Initializing the database
+
+Skip this step if using the existing team database, since its table
+has already been created.
+
+For a new local database, create it in MySQL:
+
+```sql
+CREATE DATABASE flow_state;
+```
+
+Then run the following from the repository root:
+
+```bash
+mysql -h localhost -P 3306 -u YOUR_USERNAME -p flow_state < Project/docs/schema.sql
+```
+
+Replace YOUR_USERNAME with your MySQL username and enter your password
+when prompted.
+
+Skip schema initialization if the required ToDoData table already exists.
+
 
 Create a file named `.env` inside the `Project` directory with the
 following configuration:
