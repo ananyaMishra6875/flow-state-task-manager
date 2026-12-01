@@ -1,27 +1,27 @@
-"""Tests for today().
-
-Run from the Project directory with: python3 -m pytest tests/test_today.py
-
-The database tests use the SE101_TEST_DB_* settings, never the team's SE101_DB_* ones. They
-do not touch the real ToDoData table: each test gets an empty ToDoData_test table with the
-same columns, which is dropped afterwards. They are skipped when SE101_TEST_DB_* is not set
-or SE101_NO_DB is.
-"""
+"""Tests for today(), using only the dedicated test database."""
 
 import os
 from datetime import date, datetime
 
 import pytest
+from dotenv import load_dotenv
 
 from db_helpers import open_test_connection
 from src import today as today_module
+from db_helpers import (
+    configure_test_database,
+    ensure_test_todo_table,
+    open_test_connection,
+)
+
+load_dotenv()
 
 needs_db = pytest.mark.skipif(
     os.environ.get("SE101_NO_DB"), # type: ignore
     reason="no database available in this environment",
 )
 
-TEST_TABLE = "ToDoData_test"
+TEST_TABLE = "ToDoData"
 FIXED_TODAY = date(2026, 10, 15)
 
 
@@ -77,29 +77,31 @@ def _execute(sql, args=None, many=False):
 
 @pytest.fixture
 def table(monkeypatch):
-    """Point today() at an empty test table on a fixed date, and drop the table afterwards."""
-    _execute(f"DROP TABLE IF EXISTS {TEST_TABLE}")
-    _execute(
-        f"CREATE TABLE {TEST_TABLE} ("
-        "  item VARCHAR(255) PRIMARY KEY,"
-        "  type VARCHAR(255),"
-        "  started DATETIME,"
-        "  due DATETIME,"
-        "  done DATETIME,"
-        "  priority VARCHAR(10) NULL"
-        ")"
+    """Point today() at an empty test table on a fixed date."""
+    configure_test_database(monkeypatch)
+    connection = open_test_connection()
+    try:
+        ensure_test_todo_table(connection)
+    finally:
+        connection.close()
+    _execute(f"DELETE FROM {TEST_TABLE}")
+    monkeypatch.setattr(
+        today_module,
+        "connect",
+        lambda: _TestTableConnection(open_test_connection()),
     )
-    monkeypatch.setattr(today_module, "connect",
-                        lambda: _TestTableConnection(open_test_connection()))
     monkeypatch.setattr(today_module, "date", _FixedDate)
     yield
-    _execute(f"DROP TABLE IF EXISTS {TEST_TABLE}")
+    _execute(f"DELETE FROM {TEST_TABLE}")
 
 
 def insert(*tasks):
     _execute(
         f"INSERT INTO {TEST_TABLE} (item, type, started, due, done) "
-        "VALUES (%s, %s, %s, %s, %s)", tasks, many=True)
+        "VALUES (%s, %s, %s, %s, %s)",
+        tasks,
+        many=True,
+    )
 
 
 def task(item, due, done=None, type_="Schoolwork"):

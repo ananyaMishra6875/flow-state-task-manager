@@ -1,4 +1,4 @@
-"""To-Do application."""
+"""Query unfinished ToDoData tasks due on the computer's current date."""
 
 import logging
 from datetime import date
@@ -11,6 +11,10 @@ tasks = []
 
 
 def today(connection=None):
+    """Return today's unfinished rows ordered by due time and item.
+
+    If ``connection`` is supplied, leave it open; otherwise open and close one.
+    """
     logger.debug("today called")
     owns_connection = connection is None
     if owns_connection:

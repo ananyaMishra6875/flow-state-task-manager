@@ -10,7 +10,6 @@ any laptop. The last test runs the whole flow against the test database and is s
 unless the SE101_TEST_DB_* settings are in the environment.
 """
 
-import os
 from datetime import date, datetime, time, timedelta
 from uuid import uuid4
 
@@ -18,6 +17,11 @@ import pytest
 from dotenv import load_dotenv
 
 import app as webapp
+from db_helpers import (
+    configure_test_database,
+    ensure_test_todo_table,
+    open_test_connection,
+)
 
 load_dotenv()
 
@@ -298,29 +302,15 @@ def test_complete_works_with_the_app_as_configured(fake_db):
 
 # with the rest of the system, on the test database
 
-TEST_SETTINGS = ("HOST", "PORT", "USER", "PASSWORD", "NAME", "CA")
-
-
 @pytest.fixture
 def test_database(monkeypatch):
-    missing = [n for n in TEST_SETTINGS if not os.environ.get("SE101_TEST_DB_" + n)]
-    if missing:
-        pytest.skip("test database not configured: SE101_TEST_DB_" + ", SE101_TEST_DB_".join(missing))
-    if "test" not in os.environ["SE101_TEST_DB_NAME"].lower():
-        pytest.skip("SE101_TEST_DB_NAME must name a dedicated test database")
-
-    # Point every part of the app (app.connect, update(), today()) at the test database.
-    for n in TEST_SETTINGS:
-        monkeypatch.setenv("SE101_DB_" + n, os.environ["SE101_TEST_DB_" + n])
+    configure_test_database(monkeypatch)
 
     item = "test-complete-" + uuid4().hex[:12]
-    connection = webapp.connect()
+    connection = open_test_connection()
     try:
+        ensure_test_todo_table(connection)
         with connection.cursor() as cursor:
-            cursor.execute(
-                "CREATE TABLE IF NOT EXISTS ToDoData ("
-                "item VARCHAR(255) PRIMARY KEY, type VARCHAR(255), "
-                "started DATETIME, due DATETIME, done DATETIME, priority VARCHAR(10) NULL);")
             cursor.execute(
                 "INSERT INTO ToDoData (item, type, started, due, done) "
                 "VALUES (%s, %s, %s, %s, NULL)",
@@ -332,7 +322,7 @@ def test_database(monkeypatch):
 
     yield item
 
-    connection = webapp.connect()
+    connection = open_test_connection()
     try:
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM ToDoData WHERE item = %s", (item,))

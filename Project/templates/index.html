@@ -69,10 +69,11 @@
           <td>{{ t.item }}</td>
           <td>
             {% if t.priority in PRIORITY_LEVELS %}
-              <span class="priority-{{ t.priority | lower }}">{{ p_label }}</span>
-            {% else %}
-              {{ p_label }}
-            {% endif %}
+				<span class="priority-{{ t.priority | lower }}"
+					  style="background: {{ p_colour }}">{{ p_label }}</span>
+			{% else %}
+				{{ p_label }}
+			{% endif %}
           </td>
           <td>
             <span class="category{{ ' none' if not (t.type | category_key) }}"

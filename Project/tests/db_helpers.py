@@ -46,3 +46,22 @@ def open_test_connection(*, cursorclass=None):
         settings_prefix="SE101_TEST_DB_",
         cursorclass=cursorclass,
     )
+
+
+def ensure_test_todo_table(connection):
+    """Create the test ToDoData table and add its priority column when missing."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS ToDoData ("
+            "item VARCHAR(255) PRIMARY KEY, "
+            "type VARCHAR(255), "
+            "started DATETIME, "
+            "due DATETIME, "
+            "done DATETIME, "
+            "priority VARCHAR(10) NULL)"
+        )
+        cursor.execute("SHOW COLUMNS FROM ToDoData LIKE 'priority'")
+        if cursor.fetchone() is None:
+            cursor.execute(
+                "ALTER TABLE ToDoData ADD COLUMN priority VARCHAR(10) NULL"
+            )

@@ -7,6 +7,7 @@ logger = logging.getLogger(__name__)
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 def get_priority_rank(value):
+    """Return a sort rank, placing unknown or blank priorities after known levels."""
     if not value:
         return len(PRIORITY_ORDER)
     return PRIORITY_ORDER.get(str(value).strip().lower(), len(PRIORITY_ORDER))
@@ -21,9 +22,9 @@ def find_next_task(tasks):
             (the row format returned by a DictCursor).
 
     Returns:
-        The pending task (one whose 'done' is None) with the earliest
-        'due' value. If several pending tasks share the same due value,
-        the one whose 'item' sorts first alphabetically is returned.
+        The pending task (one whose 'done' is None) with the earliest due
+        value. Tasks without a due date sort last. Ties are broken by priority
+        (high, medium, low, then unknown/blank) and then item, case-insensitively.
         Returns None if there are no pending tasks.
     """
     logger.debug("find_next_task called")
@@ -31,8 +32,7 @@ def find_next_task(tasks):
     # A task is pending if it has no completion time yet.
     pending = [t for t in tasks if t['done'] is None]
 
-    # Sort key is a tuple: compare by due date first, then break ties
-    # by priority
+    # Compare due dates first, then priority, then item.
     return min(
         pending,
         key=lambda t: (
@@ -53,8 +53,9 @@ def next(connection: pymysql.Connection):
             so that rows come back as dicts keyed by column name.
 
     Returns:
-        The unfinished task with the earliest due date, as a dict.
-        Ties are broken alphabetically by item (see find_next_task).
+        The unfinished task with the earliest due date, as a dict. Tasks without
+        a due date sort last; ties follow priority and then case-insensitive
+        item order (see find_next_task).
 
     Raises:
         ValueError: If there are no unfinished tasks, including when

@@ -1,4 +1,4 @@
-"""The To-Do list, stored in the team's MySQL database.
+"""Query tomorrow's unfinished tasks from the configured MySQL table.
 
 A task is a tuple (item, type, started, due, done). The item identifies the task.
 
@@ -11,15 +11,15 @@ from datetime import date, datetime, time, timedelta
 
 from src.database import connect
 
-TABLE = "ToDoData"   # tests point this at a throwaway table instead
+TABLE = "ToDoData"  # Tests may override this to use an isolated table.
 
 
 def tomorrow(connection=None):
     """Return the unfinished tasks due on tomorrow's date, at any time of day, earliest first.
 
-    "Tomorrow" is the day after today on this computer's clock, not the database server's,
-    which runs on UTC. Ties go to the first item alphabetically. Returns an empty list when
-    nothing is due tomorrow.
+    "Tomorrow" is the day after today on this computer's clock. Ties follow the
+    database's item order. Returns an empty list when nothing is due tomorrow.
+    If ``connection`` is supplied, leave it open; otherwise open and close one.
     """
     start = datetime.combine(date.today() + timedelta(days=1), time.min)
     end = start + timedelta(days=1)

@@ -19,11 +19,15 @@ from src.today import today
 from src.tomorrow import tomorrow
 from src.update import update
 
-from tests.db_helpers import configure_test_database, open_test_connection
+from tests.db_helpers import (
+    configure_test_database,
+    ensure_test_todo_table,
+    open_test_connection,
+)
 
 load_dotenv()
 
-TEST_TABLE = "ToDoData_test"  # replace with your common test table name
+TEST_TABLE = "ToDoData"  # replace with your common test table name
 SAMPLE_TASK = (
     "Pay rent",
     "bills",
@@ -111,6 +115,7 @@ def shared_todo_table(test_db_connection, monkeypatch):
         if hasattr(mod, "TABLE"):
             monkeypatch.setattr(mod, "TABLE", TEST_TABLE)
 
+    ensure_test_todo_table(test_db_connection)
     with test_db_connection.cursor() as cursor:
         cursor.execute(f"DELETE FROM `{TEST_TABLE}`")
     test_db_connection.commit()

@@ -43,7 +43,7 @@ def category_colour(name):
     return PALETTE[zlib.crc32(key.encode("utf-8")) % len(PALETTE)]
 
 def category_label(name):
-    """The text to show for a category: as the user typed it, or 'Uncategorized'."""
+    """Return the trimmed category text, or 'Uncategorized' when it is blank."""
     return (name or "").strip() or NO_CATEGORY_LABEL
 
 def known_categories(tasks):
