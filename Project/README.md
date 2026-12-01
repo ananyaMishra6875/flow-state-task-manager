@@ -1,3 +1,184 @@
+# Flow State
+
+Flow State is a browser-based task management application developed by
+Team 12 for SE101 at the University of Waterloo. It helps students organize
+schoolwork, track deadlines, and manage their priorities.
+
+## Prerequisites
+
+- Python 3 (developed using Python 3.13)
+- Access to a MySQL database
+- Git
+- A modern web browser
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://git.uwaterloo.ca/se101-fall2026/projects/project-team-12.git
+cd project-team-12
+```
+
+Create a Python virtual environment:
+
+```bash
+python3 -m venv .venv
+```
+
+Activate it on macOS or Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+On Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install the dependencies:
+
+```bash
+python -m pip install Flask PyMySQL python-dotenv pytest pytest-cov
+```
+
+## Database configuration
+
+### Obtaining database settings
+
+Contact a Team 12 member privately to obtain the existing Flow State
+database host, port, username, password, database name, and CA certificate.
+
+Alternatively, use your own local MySQL database.
+
+### Initializing the database
+
+Skip this step if using the existing team database, since its table
+has already been created.
+
+For a new local database, create it in MySQL:
+
+```sql
+CREATE DATABASE flow_state;
+```
+
+Then run the following from the repository root:
+
+```bash
+mysql -h localhost -P 3306 -u YOUR_USERNAME -p flow_state < Project/docs/schema.sql
+```
+
+Replace YOUR_USERNAME with your MySQL username and enter your password
+when prompted.
+
+Skip schema initialization if the required ToDoData table already exists.
+
+
+Create a file named `.env` inside the `Project` directory with the
+following configuration:
+
+```env
+SE101_DB_HOST=your_database_host
+SE101_DB_PORT=3306
+SE101_DB_USER=your_database_username
+SE101_DB_PASSWORD=your_database_password
+SE101_DB_NAME=your_database_name
+SE101_DB_CA=ca.pem
+FLASK_SECRET_KEY=your_random_secret_key
+```
+
+Replace the placeholder values with your actual database settings.
+
+For a remote database, obtain its CA certificate and set
+`SE101_DB_CA` to the certificate's path. If connecting to a local
+database, the CA setting may be omitted.
+
+Generate a random Flask secret key using:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Never commit database credentials, the `.env` file, or private
+configuration files to GitLab.
+
+## Running the application
+
+From the repository root, with the virtual environment activated:
+
+```bash
+cd Project
+python -m flask --app app run --port 5001
+```
+
+Open http://127.0.0.1:5001 in your browser.
+
+Press Ctrl+C in the terminal to stop the server.
+
+## Usage
+
+### Adding tasks
+
+Enter a unique task name and a due date in the Add a task form.
+Optionally assign a category, priority, and start time.
+If the start time is left blank, the current time is used.
+Click Add task to save the task.
+
+### Editing tasks
+
+Click Edit beside a task to change its category, priority, start time,
+due date, or completion status. Click Save changes to save the updates.
+
+### Completing tasks
+
+Click Mark complete beside an unfinished task to record its completion.
+
+### Deleting tasks
+
+Click Delete beside a task and confirm the action.
+Deletion cannot be undone.
+
+### Viewing deadlines
+
+The Next, Today, and Tomorrow sections help users identify upcoming
+deadlines. Live countdowns show the time remaining until a task is due
+or how long it has been overdue.
+
+### Categories and priorities
+
+Assign categories to organize related tasks. Categories are displayed
+using consistent colours.
+
+Tasks can be assigned High, Medium, Low, or no priority.
+
+Use Filter by category and Apply filter to display tasks belonging
+to a selected category. Click Clear filter to remove the filter.
+
+### Calendar
+
+Select Calendar in the navigation bar to view tasks by their due dates.
+Use Previous month and Next month to navigate between months.
+Select This month to return to the current month.
+
+## Project structure
+
+- `app.py`: Flask application and routes.
+- `src/`: Task management and database functions.
+- `templates/`: HTML page templates.
+- `static/`: Stylesheets and static resources.
+- `tests/`: Automated tests.
+- `docs/`: Project documentation and database schema.
+
+## Testing
+
+Automated tests are located in the `tests/` directory.
+Database integration tests require a separate test database.
+Do not run database integration tests against the application database.
+
+---
+
 # The SE 101 Term Project
 
 Your team will devise, design, build, test and demonstrate a working piece of software,
