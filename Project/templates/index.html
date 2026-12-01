@@ -142,6 +142,11 @@
     <h2>Tomorrow</h2>
     {{ task_table(tasks_tomorrow, "Nothing due tomorrow.") }}
   </section>
+
+  <section class="task-section">
+    <h2>All Tasks</h2>
+    {{ task_table(tasks_all, "No tasks yet.") }}
+  </section>
 {% endblock %}
 
 {% block scripts %}
