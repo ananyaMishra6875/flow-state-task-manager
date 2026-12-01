@@ -2,10 +2,10 @@
 
 Run from the Project directory with: python3 -m pytest tests/test_today.py
 
-The database tests use the SE101_DB_* settings in the environment; point them at your own
-test database, not the team's. They never touch the real ToDoData table: each test gets an
-empty ToDoData_test table with the same columns, which is dropped afterwards. They are
-skipped when SE101_NO_DB is set.
+The database tests use the SE101_TEST_DB_* settings, never the team's SE101_DB_* ones. They
+do not touch the real ToDoData table: each test gets an empty ToDoData_test table with the
+same columns, which is dropped afterwards. They are skipped when SE101_TEST_DB_* is not set
+or SE101_NO_DB is.
 """
 
 import os
@@ -13,6 +13,7 @@ from datetime import date, datetime
 
 import pytest
 
+from db_helpers import open_test_connection
 from src import today as today_module
 
 needs_db = pytest.mark.skipif(
@@ -22,8 +23,6 @@ needs_db = pytest.mark.skipif(
 
 TEST_TABLE = "ToDoData_test"
 FIXED_TODAY = date(2026, 10, 15)
-
-_real_connect = today_module.connect
 
 
 class _FixedDate(date):
@@ -65,7 +64,7 @@ class _TestTableConnection:
 
 
 def _execute(sql, args=None, many=False):
-    connection = _real_connect()
+    connection = open_test_connection()
     try:
         with connection.cursor() as cursor:
             (cursor.executemany if many else cursor.execute)(sql, args) # type: ignore
@@ -90,14 +89,17 @@ def table(monkeypatch):
         "  priority VARCHAR(10) NULL"
         ")"
     )
-    monkeypatch.setattr(today_module, "connect", lambda: _TestTableConnection(_real_connect()))
+    monkeypatch.setattr(today_module, "connect",
+                        lambda: _TestTableConnection(open_test_connection()))
     monkeypatch.setattr(today_module, "date", _FixedDate)
     yield
     _execute(f"DROP TABLE IF EXISTS {TEST_TABLE}")
 
 
 def insert(*tasks):
-    _execute(f"INSERT INTO {TEST_TABLE} VALUES (%s, %s, %s, %s, %s)", tasks, many=True)
+    _execute(
+        f"INSERT INTO {TEST_TABLE} (item, type, started, due, done) "
+        "VALUES (%s, %s, %s, %s, %s)", tasks, many=True)
 
 
 def task(item, due, done=None, type_="Schoolwork"):
@@ -195,7 +197,7 @@ def test_does_not_change_stored_tasks(table):
 def test_missing_settings_stops_with_their_names(monkeypatch):
     for name in ("SE101_DB_HOST", "SE101_DB_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
-    with pytest.raises(SystemExit, match="SE101_DB_HOST.*SE101_DB_PASSWORD"):
+    with pytest.raises(RuntimeError, match="SE101_DB_HOST.*SE101_DB_PASSWORD"):
         today_module.today()
 
 
@@ -205,5 +207,5 @@ def test_remote_host_without_ca_stops(monkeypatch):
                         ("SE101_DB_NAME", "d")]:
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("SE101_DB_CA", raising=False)
-    with pytest.raises(SystemExit, match="SE101_DB_CA"):
+    with pytest.raises(RuntimeError, match="SE101_DB_CA"):
         today_module.today()
