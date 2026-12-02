@@ -1,7 +1,16 @@
 from datetime import datetime
 import re
 
+import app as webapp
 from app import app
+
+
+def fake_with_connection(task):
+    """Stand in for with_connection: ``task`` is the next task and nothing is overdue.
+
+    The home page also asks for the overdue list, which must be a list, not one task (D-14).
+    """
+    return lambda func, *args: [] if func is webapp.overdue else task
 
 
 def test_task_with_deadline_renders_countdown(monkeypatch):
@@ -13,9 +22,10 @@ def test_task_with_deadline_renders_countdown(monkeypatch):
         "done": None,
     }
 
+    monkeypatch.setitem(app.config, "TESTING", True)
     monkeypatch.setattr("app.today", lambda: [task])
     monkeypatch.setattr("app.tomorrow", lambda: [])
-    monkeypatch.setattr("app.with_connection", lambda *args: task)
+    monkeypatch.setattr("app.with_connection", fake_with_connection(task))
 
     with app.test_client() as client:
         response = client.get("/")
@@ -36,9 +46,10 @@ def test_completed_task_renders_done_without_countdown(monkeypatch):
         "done": datetime(2026, 11, 1, 12),
     }
 
+    monkeypatch.setitem(app.config, "TESTING", True)
     monkeypatch.setattr("app.today", lambda: [task])
     monkeypatch.setattr("app.tomorrow", lambda: [])
-    monkeypatch.setattr("app.with_connection", lambda *args: task)
+    monkeypatch.setattr("app.with_connection", fake_with_connection(task))
 
     with app.test_client() as client:
         response = client.get("/")

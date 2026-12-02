@@ -36,14 +36,20 @@ def client(monkeypatch):
     monkeypatch.setattr(webapp, "connect", FakeConnection)
     monkeypatch.setattr(webapp, "today", lambda: [])
     monkeypatch.setattr(webapp, "tomorrow", lambda: [])
-    monkeypatch.setattr(webapp, "with_connection", lambda *args: {
+    next_task = {
         "item": "Test task",
         "type": "School",
         "started": datetime(2026, 11, 1),
         "due": datetime(2099, 1, 1),
         "done": None,
         "priority": None,
-    })
+    }
+    # The home page also asks for the overdue list, which must be a list (D-14).
+    monkeypatch.setattr(
+        webapp,
+        "with_connection",
+        lambda func, *args: [] if func is webapp.overdue else next_task,
+    )
     monkeypatch.setattr(webapp, "get_priorities", lambda: {})
 
     with webapp.app.test_client() as client:
