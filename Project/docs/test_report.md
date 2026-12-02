@@ -1,9 +1,9 @@
 # Test Report — Team 12
 
 ## Summary
-**Yes: release v1.0, once an exported file has been imported into a real calendar application.**
-No high-severity defect is open: the two that held the first run back, unreadable priority labels
-(D-1) and exported deadlines at the wrong time (D-2), are fixed and checked again.
+**Yes: release v1.0.** No high-severity defect is open: the two that held the first run back,
+unreadable priority labels (D-1) and exported deadlines at the wrong time (D-2), are fixed and
+checked again, including in Google Calendar.
 
 Tested: `main` at `5821edc`, on 2026-12-02, with Python 3.12.14, Node.js 26.8 and a local MySQL
 26.10 test database, so no database test was skipped. The first #31 run, on `0a40498` on 2026-12-01,
@@ -75,7 +75,7 @@ browser results are from `0a40498`; nothing they cover has changed since.
 | 8 | Month calendar shows dated tasks and leaves out undated ones | Pass (see D-8) |
 | 9 | Month navigation; invalid months give an error page | Pass |
 | 10 | Overdue section; tasks sorted by due date | Pass |
-| 11 | Export to `.ics` | Pass on `5821edc`: a task due 23:59 on 15 December exports as `20261215T235900` with the export run in Toronto, Vancouver and UTC time (was D-2). Undated tasks are left out (see D-12) |
+| 11 | Export to `.ics` | Pass on `5821edc`: a task due 23:59 on 15 December exports as `20261215T235900` with the export run in Toronto, Vancouver and UTC time, and Google Calendar shows it at 11:59 PM (was D-2). Undated tasks are left out (see D-12) |
 | 12 | Tasks are still there in a newly started server (QR-2) | Pass |
 | 13 | Invalid input: duplicate, blank, bad date, bad priority, missing task, SQL and HTML in a name (QR-6) | Pass (see D-11) |
 | 14 | Database unreachable | **Fail** on the calendar (D-4); the home page passes |
@@ -98,10 +98,14 @@ A script filled in the forms and clicked the controls; the pages were then looke
 | 10 | Task table layout | **Fail** (D-16) |
 | 11 | "Page not found" page; no sideways scrolling of the home page at 375 px | Pass |
 
-**Not tested in this run:** other browsers (QR-7), importing the `.ics` file into a calendar
-application, and the team's hosted database. The file's contents were checked line by line, but no
-calendar application has read it yet; that is the one check the release waits on. A search of the
-git history found no `.env` or certificate file (QR-3); it was not a full secret scan.
+**Calendar import.** A one-task file exported by the app on `5821edc`, for a task due 23:59 on
+15 December, was imported into Google Calendar (time zone GMT-5, Toronto). It was accepted ("Imported
+1 out of 1 event") and shown on 15 December at 11:59 PM. The file has no end time, so Google gave the
+event its default length of one hour.
+
+**Not tested in this run:** other browsers (QR-7), other calendar applications (Apple Calendar,
+Outlook), and the team's hosted database. A search of the git history found no `.env` or certificate
+file (QR-3); it was not a full secret scan.
 
 ## Defects outstanding
 Severities follow the test plan and are proposed until the team agrees them. Issue numbers show
@@ -131,7 +135,7 @@ Each fix was checked by the regression suite on `5821edc` and by the system and 
 | ID | Severity | Description | Fix |
 |---|---|---|---|
 | D-1 | High | Priority labels had no background (#37): High and Low were white text on a white row. It came in when `main` was merged into the #29 branch (`3f292b7`). | Fixed by Joshua in #43. The two tests in `test_priority.py` that caught it pass; system case 7 and browser check 4 pass. |
-| D-2 | High | Exported deadlines were written as UTC (US-12, #23): a task due 23:59 on 15 December exported as `20261215T235900Z`, which is 18:59 in Waterloo. The export test expected the wrong value, so it passed. | Fixed in #44: deadlines export as local times with no `Z`. The export test now checks the local time, and a new test runs the export in two time zones; all three fail on the old code. System case 11 and browser check 9 pass. |
+| D-2 | High | Exported deadlines were written as UTC (US-12, #23): a task due 23:59 on 15 December exported as `20261215T235900Z`, which is 18:59 in Waterloo. The export test expected the wrong value, so it passed. | Fixed in #44: deadlines export as local times with no `Z`. The export test now checks the local time, and a new test runs the export in two time zones; all three fail on the old code. System case 11 and browser check 9 pass, and Google Calendar shows an exported 23:59 deadline at 11:59 PM. |
 | D-14 | Low | Two tests failed on correct code because their stand-in for `with_connection` returned one task where the Overdue section expects a list. | Fixed in #44. Both pass, also when their files are run alone. |
 
 ## Coverage
@@ -240,11 +244,9 @@ alone, although they pass in the full run, where `test_filter_tags_independent.p
 `test_countdown_web.py` no longer relies on another file to turn on `TESTING`, so it passes alone.
 
 ## Recommendation
-Release v1.0 as soon as someone has imported an exported `.ics` file into a real calendar
-application, such as Google Calendar or Apple Calendar, and seen a task due 23:59 shown at 23:59. If
-it shows at another time, D-2 is not fixed for that application, and the release waits on it. D-1,
-D-2 and D-14 are fixed, the full regression suite passes with a MySQL test database, and the system
-and browser checks that failed because of them now pass. Releasing means the team accepting the open
+Release v1.0. D-1, D-2 and D-14 are fixed, the full regression suite passes with a MySQL test
+database, the system and browser checks that failed because of them now pass, and an exported
+deadline shows at the right time in Google Calendar. Releasing means the team accepting the open
 medium defects (D-3 to D-7 and D-15) as known limits. That is reasonable because none of them loses
 saved tasks and each has a workaround or an unusual trigger, except D-6, where the requirement or the
 form must change.
