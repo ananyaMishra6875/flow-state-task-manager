@@ -1,22 +1,28 @@
 # Test Report — Team 12
 
 ## Summary
-**Not yet: hold the release.** Two high-severity defects are open, and the test plan allows none:
-priority labels cannot be read (D-1) and exported deadlines land on the wrong time (D-2).
+**Yes: release v1.0, once an exported file has been imported into a real calendar application.**
+No high-severity defect is open: the two that held the first run back, unreadable priority labels
+(D-1) and exported deadlines at the wrong time (D-2), are fixed and checked again.
 
-Tested: `main` at `0a40498`, on 2026-12-01, with Python 3.12.14 and a local MySQL 26.10 test
-database, so no database test was skipped.
+Tested: `main` at `5821edc`, on 2026-12-02, with Python 3.12.14, Node.js 26.8 and a local MySQL
+26.10 test database, so no database test was skipped. The first #31 run, on `0a40498` on 2026-12-01,
+is kept below where nothing has changed since.
 
-- **Regression suite:** 376 cases: **371 passed, 4 failed, 1 expected failure, 0 skipped**. Three
-  more runs gave the same result. Two failures are D-1; the other two are faults in the tests (D-14).
+- **Regression suite:** 378 cases: **377 passed, 0 failed, 1 expected failure, 0 skipped**. A second
+  run gave the same result.
 - **Smoke suite:** 9 of 9 passed.
 - **Six core functions:** all 39 cases in their seven test files passed (QR-10).
-- **System:** 11 of 15 workflows passed on a running server; 7 of 11 checks passed in a browser.
+- **System:** 13 of 15 workflows passed on a running server; 9 of 11 checks passed in a browser.
+  The failures are medium and low defects (D-3, D-4, D-16).
 - **Performance (QR-1):** 100 tasks load in 0.034 s at worst; the limit is 1 s.
 - **Usability (QR-5):** 6 of 7 new users finished within five minutes (#27), exactly the target.
 
-The pass rate (98.7%) is above the plan's 90%, but that does not outweigh an open high-severity
-defect. No task data was lost or changed wrongly in any test except D-9.
+**What changed since the first run.** Joshua fixed D-1 in #43. #44 fixed D-2, corrected the export
+test that expected the wrong time, and repaired the two tests that failed on correct code (D-14).
+
+The pass rate (99.7%) is above the plan's 90%. No task data was lost or changed wrongly in any test
+except D-9.
 
 ## Issue 24 — 100-task homepage performance
 
@@ -38,15 +44,22 @@ defect. No task data was lost or changed wrongly in any test except D-9.
 - Rerun for #31 on `0a40498`: `PASSED`. Loading the page 20 times from a running server, with 100
   tasks in local MySQL, took 0.021 to 0.034 seconds (median 0.022). The remote team database will
   be slower; it was not measured.
+- Rerun on `5821edc`: `test_performance.py` and `test_performance_independent.py` passed in both
+  regression runs. The page was not timed again: since `0a40498` the home page has changed by one
+  line, in how a priority label gets its colour.
 
 ## Results by category
 | Level | Cases | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Unit | 126 | 126 | 0 | Automated tests that neither request a page nor connect to MySQL. |
-| Integration | 250 | 245 | 4 | Automated tests that request a page, connect to MySQL, or both; 60 use MySQL. Includes the 9 smoke cases. The remaining case is the expected failure (D-5). |
-| System | 26 | 18 | 8 | The 15 workflows and 11 browser checks below, on a running server with a fresh database made from `schema.sql`. Three browser failures confirm D-1 to D-3 again. |
+| Integration | 252 | 251 | 0 | Automated tests that request a page, connect to MySQL, or both; 60 use MySQL. Includes the 9 smoke cases and the 2 new export cases. The remaining case is the expected failure (D-5). |
+| System | 26 | 22 | 4 | The 15 workflows and 11 browser checks below, on a running server with a fresh database made from `schema.sql`. The four failures are D-3 (twice), D-4 and D-16. |
 
 The automated tests were sorted by what each one did when it ran, not by file name.
+
+**What was run again on `5821edc`.** The whole automated suite, system cases 7 and 11, and browser
+checks 4 and 9: the ones that cover the code changed since `0a40498`. The rest of the system and
+browser results are from `0a40498`; nothing they cover has changed since.
 
 **System cases.** Run as scripted HTTP requests, checking the pages and the stored rows.
 
@@ -58,11 +71,11 @@ The automated tests were sorted by what each one did when it ran, not by file na
 | 4 | Today and Tomorrow show the right tasks | Pass |
 | 5 | Countdown text, including "overdue by" | Pass |
 | 6 | Assign categories and filter by one | **Fail** (D-3) |
-| 7 | Assign priorities and see their colours | **Fail** (D-1) |
+| 7 | Assign priorities and see their colours | Pass on `5821edc`: High, Medium and Low each get their own colour; changing Low to High is saved (was D-1) |
 | 8 | Month calendar shows dated tasks and leaves out undated ones | Pass (see D-8) |
 | 9 | Month navigation; invalid months give an error page | Pass |
 | 10 | Overdue section; tasks sorted by due date | Pass |
-| 11 | Export to `.ics` | **Fail** (D-2) |
+| 11 | Export to `.ics` | Pass on `5821edc`: a task due 23:59 on 15 December exports as `20261215T235900` with the export run in Toronto, Vancouver and UTC time (was D-2). Undated tasks are left out (see D-12) |
 | 12 | Tasks are still there in a newly started server (QR-2) | Pass |
 | 13 | Invalid input: duplicate, blank, bad date, bad priority, missing task, SQL and HTML in a name (QR-6) | Pass (see D-11) |
 | 14 | Database unreachable | **Fail** on the calendar (D-4); the home page passes |
@@ -76,18 +89,19 @@ A script filled in the forms and clicked the controls; the pages were then looke
 | 1 | Add, edit, complete and delete through the page, with the right message each time | Pass |
 | 2 | Delete asks first; cancelling keeps the task | Pass |
 | 3 | The countdown ticks every second | Pass |
-| 4 | Priority labels can be read and have their colours | **Fail** (D-1): High and Low look empty |
+| 4 | Priority labels can be read and have their colours | Pass on `5821edc`: white text on red, orange and green (was D-1; see D-16) |
 | 5 | Overdue tasks stand out (red, bold countdown) | Pass |
 | 6 | Category colours match between the task list and the calendar | Pass (see D-17) |
 | 7 | Calendar layout, today's highlight, month navigation | Pass |
 | 8 | Category filter | **Fail** (D-3): filtering by Home still shows an overdue School task |
-| 9 | Export times, with the browser set to Toronto time | **Fail** (D-2) |
+| 9 | Export times, with the browser set to Toronto time | Pass on `5821edc`: every start time in the file matches the due time on the page (was D-2) |
 | 10 | Task table layout | **Fail** (D-16) |
 | 11 | "Page not found" page; no sideways scrolling of the home page at 375 px | Pass |
 
 **Not tested in this run:** other browsers (QR-7), importing the `.ics` file into a calendar
-application, and the team's hosted database. A search of the git history found no `.env` or
-certificate file (QR-3); it was not a full secret scan.
+application, and the team's hosted database. The file's contents were checked line by line, but no
+calendar application has read it yet; that is the one check the release waits on. A search of the
+git history found no `.env` or certificate file (QR-3); it was not a full secret scan.
 
 ## Defects outstanding
 Severities follow the test plan and are proposed until the team agrees them. Issue numbers show
@@ -95,31 +109,38 @@ the work the defect belongs to.
 
 | ID | Severity | Description | Why it is still open |
 |---|---|---|---|
-| D-1 | High | Priority labels have no background (#37). High and Low are white text on a white row, so they cannot be read; Medium has lost its colour. `index.html` uses `p_colour`, which is never set. | Came in when `main` was merged into the #29 branch (`3f292b7`): the line that sets `p_colour` was lost. #29 itself was correct up to `085fcd5`. Caught by two tests in `test_priority.py`, but they are skipped without a database. Using `t.priority \| priority_colour` instead made all 30 tests in that file pass in a trial; not committed. |
-| D-2 | High | Exported deadlines are wrong (US-12, #23). Local times are written as UTC: a task due 23:59 on 15 December exports as `20261215T235900Z`, which is 18:59 in Waterloo (5 hours early; 4 in summer). | Found in this run. `test_calendar_export_independent.py` expects the wrong value (14:30 as `143000Z`), so it passes. |
-| D-3 | Medium | Filtering by category does not filter the Overdue section (US-8, #18 and #25). Filtering by Work still listed an overdue School task. | Found in this run. The section was added after the filter; no test covers both. |
-| D-4 | Medium | The calendar returns a bare "Internal Server Error" if the database cannot be reached (UC-6, #19). The home page shows a message. | Found in this run. The smoke suite checks only the home page. |
+| D-3 | Medium | Filtering by category does not filter the Overdue section (US-8, #18 and #25). Filtering by Work still listed an overdue School task. | Found in #31. The section was added after the filter; no test covers both. |
+| D-4 | Medium | The calendar returns a bare "Internal Server Error" if the database cannot be reached (UC-6, #19). The home page shows a message. | Found in #31. The smoke suite checks only the home page. |
 | D-5 | Medium | One unknown priority in the database empties every home page list except Overdue, with no message (#37). | Known from #30 and kept as an expected failure. The forms reject such values, so it takes a hand-edited row. |
 | D-6 | Medium | A due date is required, but US-1 and UC-1 say it is optional. | The code and the requirements disagree; the team must choose one. |
 | D-7 | Medium | A task cannot be renamed, which US-2 requires. | Found in #27; moved to the backlog because `update()` finds tasks by name. |
 | D-8 | Low | Selecting a date on the calendar does nothing (US-9). | Each day's tasks are already listed in its cell. |
 | D-9 | Low | Completing a finished task again replaces its completion time (UC-3, #13). | The button is hidden on finished tasks, so it takes an out-of-date page or a repeated request. |
-| D-10 | Low | The filter treats `School` and `school` as two categories, though they share a colour (US-8). | Found in this run. |
-| D-11 | Low | A name over 255 characters is refused with "unexpected error", not the reason (QR-6). | Found in this run. Nothing is saved. |
-| D-12 | Low | The export covers only the month on screen; US-12 does not mention a limit. | Found in this run. The other months can be exported one at a time. |
+| D-10 | Low | The filter treats `School` and `school` as two categories, though they share a colour (US-8). | Found in #31. |
+| D-11 | Low | A name over 255 characters is refused with "unexpected error", not the reason (QR-6). | Found in #31. Nothing is saved. |
+| D-12 | Low | The export covers only the month on screen; US-12 does not mention a limit. | Found in #31. The other months can be exported one at a time. |
 | D-13 | Low | Without `FLASK_SECRET_KEY`, the forms return a server error. | Known from #30. The README says to set it. |
-| D-14 | Low | Two tests fail on correct code: `test_completed_task_renders_done_without_countdown` and `test_delete_form_uses_post_and_correct_identifier`. Their stand-in for `with_connection` returns one task, which the new Overdue section reads as a list. | Began when #25 was merged. A fault in the tests, not the application. |
 | D-15 | Medium | Typing a due date is slow and AM/PM is easy to get wrong (3 of 7 users, #27); Edit is still a small text link (2 of 7). | Still the browser's own date box; only Started was made clearer. |
-| D-16 | Low | The task table is cramped. At 1024 px "Medium" splits in two, a finished task's time runs over six lines and "Uncategorized" spills into the next column; at 1440 px the time still wraps. | Found in this run. |
-| D-17 | Low | Home and Work get the same blue, so colour alone does not tell them apart (US-7). | Found in this run. The palette is fixed and its colours can repeat. |
-| D-18 | Low | A finished task is styled like an unfinished one (US-4); only its Done time and the missing button show it. | Found in this run. |
+| D-16 | Low | The task table is cramped. At 1024 px "Medium" splits in two, a finished task's time runs over six lines and "Uncategorized" spills into the next column; at 1440 px the time still wraps. | Found in #31. |
+| D-17 | Low | Home and Work get the same blue, so colour alone does not tell them apart (US-7). | Found in #31. The palette is fixed and its colours can repeat. |
+| D-18 | Low | A finished task is styled like an unfinished one (US-4); only its Done time and the missing button show it. | Found in #31. |
+
+## Defects fixed since the first #31 run
+Each fix was checked by the regression suite on `5821edc` and by the system and browser checks named.
+
+| ID | Severity | Description | Fix |
+|---|---|---|---|
+| D-1 | High | Priority labels had no background (#37): High and Low were white text on a white row. It came in when `main` was merged into the #29 branch (`3f292b7`). | Fixed by Joshua in #43. The two tests in `test_priority.py` that caught it pass; system case 7 and browser check 4 pass. |
+| D-2 | High | Exported deadlines were written as UTC (US-12, #23): a task due 23:59 on 15 December exported as `20261215T235900Z`, which is 18:59 in Waterloo. The export test expected the wrong value, so it passed. | Fixed in #44: deadlines export as local times with no `Z`. The export test now checks the local time, and a new test runs the export in two time zones; all three fail on the old code. System case 11 and browser check 9 pass. |
+| D-14 | Low | Two tests failed on correct code because their stand-in for `with_connection` returned one task where the Overdue section expects a list. | Fixed in #44. Both pass, also when their files are run alone. |
 
 ## Coverage
-**Latest (#31):** 98% with branches, on `main` at `0a40498` with MySQL. `app.py` is 97% and every
-file in `src/` is 100%. Six lines are not covered: `app.run(debug=True)`, and the body of
-`tag_colour()`, which no page uses any more and can be deleted. Neither matters. D-1 to D-4 are all
-in code that is covered, or in templates and JavaScript that the figure leaves out: the tests ran
-that code without checking it did the right thing.
+**Latest (#31):** 98% with branches, on `main` at `5821edc` with MySQL, the same as on `0a40498`.
+`app.py` is 97% and every file in `src/` is 100%. Six lines are not covered: `app.run(debug=True)`,
+and the body of `tag_colour()`, which no page uses any more and can be deleted. Neither matters.
+D-1 to D-4 were all in code that is covered, or in templates and JavaScript that the figure leaves
+out: the tests ran that code without checking it did the right thing. D-1 and D-2 now have tests
+that check the result.
 
 The rest of this section is the #30 measurement.
 
@@ -162,7 +183,7 @@ Nine cases in `tests/test_smoke.py`. No database or network; under one second. F
 
     python3 -m pytest -m smoke
 
-Latest #31 run: 9 passed, 0 failed in 0.14 seconds (`python -m pytest -v tests/test_smoke.py`). The suite checked the Tasks and Calendar pages, task creation, editing, completion, deletion, and how the homepage handles a simulated database failure. Run again on `0a40498`: 9 passed in 0.26 seconds.
+Latest #31 run: 9 passed, 0 failed in 0.14 seconds (`python -m pytest -v tests/test_smoke.py`). The suite checked the Tasks and Calendar pages, task creation, editing, completion, deletion, and how the homepage handles a simulated database failure. Run again on `0a40498`: 9 passed in 0.26 seconds. On `5821edc`: 9 passed in 0.25 seconds.
 
 1. The home page loads with no tasks.
 2. The home page lists a stored task with its category and priority.
@@ -201,34 +222,29 @@ does not count as a full regression run. From `Project/`:
 
 #30 left out `test_next_aiven.py`. Since #29 it uses the test database, so it is now included.
 
-Result on `main` at `0a40498`:
+Result on `main` at `5821edc`:
 
 | Run | Passed | Failed | Skipped | Expected failure |
 |---|---:|---:|---:|---:|
-| With a MySQL test database | 371 | 4 | 0 | 1 |
-| Without one | 313 | 2 | 60 | 1 |
+| With a MySQL test database | 377 | 0 | 0 | 1 |
+| Without one | 317 | 0 | 60 | 1 |
 
-The run without a database does not show D-1, because the two tests that catch it are skipped.
+The one expected failure is `test_home_page_still_lists_tasks_when_one_has_an_unknown_priority`
+(D-5). There are two more cases than on `0a40498`: the new export test runs in two time zones.
 
-| Failing test | Cause |
-|---|---|
-| `test_page_shows_each_levels_own_colour_next_to_its_task` | D-1 |
-| `test_priority_colour_shows_in_every_list_the_task_appears_in` | D-1 |
-| `test_completed_task_renders_done_without_countdown` | Test fault (D-14) |
-| `test_delete_form_uses_post_and_correct_identifier` | Test fault (D-14) |
-| `test_home_page_still_lists_tasks_when_one_has_an_unknown_priority` | Expected failure (D-5) |
+On `0a40498` the same run gave 371 passed and 4 failed: two tests caught D-1, and the two in D-14
+failed on correct code. All four pass now.
 
-The calendar colour and countdown failures recorded in #30 now pass. Set `FLASK_SECRET_KEY` when
-running one file at a time: without it, tests in six files fail alone, although most pass in the full
-run, where `test_filter_tags_independent.py` sets a key. `test_countdown_web.py` fails alone even
-with a key, because it also relies on that file turning on `TESTING`.
+Set `FLASK_SECRET_KEY` when running one file at a time: without it, tests in several files fail
+alone, although they pass in the full run, where `test_filter_tags_independent.py` sets a key.
+`test_countdown_web.py` no longer relies on another file to turn on `TESTING`, so it passes alone.
 
 ## Recommendation
-Do not release v1.0 yet. Fix D-1 (from the merge in #29) and D-2 (from #23) first, correct the export test that
-expects the wrong time, and repair the two stale tests in D-14 (from #25); all are small changes.
-Then rerun the full regression suite with a MySQL test database, repeat system cases 7 and 11 and
-browser checks 4 and 9, and import an exported file into a real calendar. If D-1 and D-2
-are gone and nothing new fails, we would release. That means the team approving the open medium
-defects (D-3 to D-7 and D-15) as known limits, which is reasonable because none of them loses saved
-tasks and each has a workaround or an unusual trigger, except D-6, where the requirement or the
+Release v1.0 as soon as someone has imported an exported `.ics` file into a real calendar
+application, such as Google Calendar or Apple Calendar, and seen a task due 23:59 shown at 23:59. If
+it shows at another time, D-2 is not fixed for that application, and the release waits on it. D-1,
+D-2 and D-14 are fixed, the full regression suite passes with a MySQL test database, and the system
+and browser checks that failed because of them now pass. Releasing means the team accepting the open
+medium defects (D-3 to D-7 and D-15) as known limits. That is reasonable because none of them loses
+saved tasks and each has a workaround or an unusual trigger, except D-6, where the requirement or the
 form must change.
