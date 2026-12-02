@@ -63,7 +63,8 @@
       <div class="table-wrap">
       <table class="task-table">
         <tr><th>Item</th><th>Priority</th><th>Category</th><th>Due</th><th>Done</th><th>Countdown</th><th>Actions</th></tr>
-        {% for t in tasks %}
+        {% for t in tasks %}		
+		{% set p_colour = t.priority | priority_colour %}
         {% set p_label = t.priority | priority_label %}
         <tr>
           <td>{{ t.item }}</td>
