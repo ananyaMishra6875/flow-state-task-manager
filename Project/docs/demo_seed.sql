@@ -1,4 +1,4 @@
--- Demo data for demo_video_script.md. Uses its own database: running it again resets the demo.
+-- Demo data for the demo video. Uses its own database: running it again resets the demo.
 DROP DATABASE IF EXISTS flow_state_demo;
 CREATE DATABASE flow_state_demo;
 USE flow_state_demo;
