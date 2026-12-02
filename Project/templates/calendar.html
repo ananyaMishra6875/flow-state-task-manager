@@ -66,7 +66,7 @@
 
     <button type="button" onclick="downloadICS()">Export Calendar</button>
     <script>
-		const tasks = {{ tasks | default([]) | tojson }};
+		const tasks = {{ export_tasks | default([]) | tojson }};
 		const exportYear = {{ year | default(none) | tojson }};
 		const exportMonth = {{ month | default(none) | tojson }};
 
@@ -99,8 +99,6 @@
             tasks.forEach((task, index) => {
                 if (!task.due) return;
 
-				const dueDate = new Date(task.due);
-
 				const uid = `${index}-${encodeURIComponent(task.item || 'task')}@flowstate.com`;
 				const category = (task.type || '').trim();
 				const description = category ? `Category: ${category}` : '';
@@ -109,7 +107,7 @@
 					'BEGIN:VEVENT',
 					`UID:${escapeICSText(uid)}`,
 					`DTSTAMP:${now}`,
-					`DTSTART:${formatICSDate(dueDate)}`,
+					`DTSTART:${task.due}`,
 					`SUMMARY:${escapeICSText(task.item || 'Untitled Task')}`,
 					`DESCRIPTION:${escapeICSText(description)}`,
 					'END:VEVENT'

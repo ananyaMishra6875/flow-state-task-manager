@@ -291,7 +291,16 @@ def calendar_view():
             tasks = cursor.fetchall()
     finally:
         connection.close()
-    
+
+    # Deadlines are stored as local wall-clock times, so they are exported the same way
+    # (an iCalendar "floating" time, with no Z). Sending the datetime itself through
+    # tojson would label it GMT and shift it by the viewer's UTC offset.
+    export_tasks = [
+        {"item": task["item"], "type": task["type"], "due": task["due"].strftime("%Y%m%dT%H%M%S")}
+        for task in tasks
+        if task["due"] is not None
+    ]
+
     return render_template(
         "calendar.html",
         year=year,
@@ -302,6 +311,7 @@ def calendar_view():
         following=following,
         weeks=weeks,
         tasks=tasks,
+        export_tasks=export_tasks,
     )
 
 

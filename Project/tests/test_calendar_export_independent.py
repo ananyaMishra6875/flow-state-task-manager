@@ -5,6 +5,7 @@ to execute the template's actual client-side export script without adding test p
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -112,15 +113,19 @@ def task(item, due, category="School"):
     }
 
 
-def execute_export(page):
+def execute_export(page, timezone=None):
     if NODE is None:
         pytest.skip("Node.js is required to execute the calendar export script")
 
     match = re.search(r"<script>\s*(.*?)\s*</script>", page, re.DOTALL)
     assert match is not None, "calendar page must include its export script"
+    env = dict(os.environ)
+    if timezone is not None:
+        env["TZ"] = timezone
     result = subprocess.run(
         [NODE, "-e", _NODE_RUNNER],
         input=match.group(1),
+        env=env,
         text=True,
         capture_output=True,
         check=True,
@@ -168,7 +173,8 @@ def test_export_downloads_calendar_events_for_dated_tasks(render_calendar):
     assert [event["SUMMARY"] for event in events] == [
         r"Biology\, midterm\; review\\notes"
     ]
-    assert events[0]["DTSTART"] == "20261112T143000Z"
+    # Deadlines are local times, so they export as floating times with no "Z" (D-2).
+    assert events[0]["DTSTART"] == "20261112T143000"
     assert "DTSTAMP" in events[0]
     assert "Unscheduled" not in download["content"]
     assert connection.closed
@@ -207,3 +213,16 @@ def test_empty_calendar_downloads_empty_valid_calendar(render_calendar):
     assert content.startswith("BEGIN:VCALENDAR\r\n")
     assert content.rstrip("\r\n").endswith("END:VCALENDAR")
     assert parse_events(content) == []
+
+
+@pytest.mark.parametrize("timezone", ["America/Toronto", "Asia/Tokyo"])
+def test_export_keeps_the_local_due_time_in_any_browser_timezone(render_calendar, timezone):
+    """D-2: a task due 23:59 must not move to 18:59 (or the next day) when exported."""
+    page, _ = render_calendar([
+        task("Linear algebra final", datetime(2026, 11, 15, 23, 59)),
+    ])
+    download = execute_export(page, timezone=timezone)
+    events = parse_events(download["content"])
+
+    assert events[0]["DTSTART"] == "20261115T235900"
+    assert events[0]["DTSTAMP"].endswith("Z")
