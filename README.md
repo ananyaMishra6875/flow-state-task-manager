@@ -1,35 +1,23 @@
-<!-- STAFF: read this before committing anything here.
+# Flow State
 
-     This project's visibility is INTERNAL. Every authenticated account on
-     git.uwaterloo.ca can read it -- the whole university, not only SE 101.
+A browser-based task manager built by Team 12 for SE 101 at the University of Waterloo.
+It helps students organize tasks, deadlines, categories, and priorities.
 
-     That is deliberate: it is how the SE 101 students fetch this upstream with no membership
-     administration, and how tutors read the material without being granted anything.
+## Features
+- Create, edit, complete, and delete tasks
+- View upcoming and all tasks
+- Filter by category and see deadlines on a calendar
 
-     It also means NOTHING here is course-private. No solutions, no marking schemes, no
-     rubrics, no quiz material, no student names or marks. Those belong in lab-solutions,
-     which is private.
--->
-# SE 101 Team Project — Fall 2026
+## Setup and running
+See [Project/HOW-TO-RUN.md](Project/HOW-TO-RUN.md).
 
-This project is the **upstream** for every team repository. Your team fetches it once, in
-Lab 5, and it gives you the structure below.
+## Team
 
-Everything lives in one directory, **Project/**. The warm-up exercise from Lab 5 and the
-term project are the same codebase at different stages — you evolve it, you do not start
-again.
+- Daniel (@d527wang1) — Built the Today view and the calendar view, including task placement on due dates and category colours.
+- Ali (@aabzakh1) — Implemented task creation and categories, including duplicate-name validation, and built the Tomorrow view. Also added the calendar month-name heading and link back to the task view.
+- Noor (@nalmubar1) — Built the Overdue section and task sorting, with the update functionality used to change due dates. Also implemented calendar month navigation and tested boundary behavior across dates and years.
+- Joshua (@jmbyju1) — Built the Next-task selection, priority levels, live countdowns, and iCalendar export. Added independent export coverage for valid dates, formatting, and empty calendars.
+- Ananya Mishra (@a83mishr1) — Built task completion, category filtering, and deletion, including confirmation before deletion. Refactored database connection handling and test helpers, optimized the 100-task homepage load, and added the All Tasks view.
 
-    Project/
-      README.md        what you are building and how it is marked
-      docs/            charter, requirements, test plan, test report
-      src/             your code
-      tests/           your tests
-      build/           anything generated (optional)
-
-Read Project/README.md as a team before you write anything.
-
-## Deadlines
-
-All dates — charter, sprint reviews, final submission — are in **Part 3 of the SE 101
-Course Handbook** on Learn. No date appears anywhere in this repository, so that there is exactly
-one place to look and exactly one place to change.
+## Acknowledgments and licensing
+Built as a team course project. See the licensing note below.
