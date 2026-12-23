@@ -1,35 +1,40 @@
-<!-- STAFF: read this before committing anything here.
+# Flow State
 
-     This project's visibility is INTERNAL. Every authenticated account on
-     git.uwaterloo.ca can read it -- the whole university, not only SE 101.
+Flow State is a browser-based task manager built by Team 12 for SE 101 at the University of
+Waterloo. It helps students organize deadlines, track priorities, view tasks by date, and export
+calendar events.
 
-     That is deliberate: it is how the SE 101 students fetch this upstream with no membership
-     administration, and how tutors read the material without being granted anything.
+## Features
 
-     It also means NOTHING here is course-private. No solutions, no marking schemes, no
-     rubrics, no quiz material, no student names or marks. Those belong in lab-solutions,
-     which is private.
--->
-# SE 101 Team Project — Fall 2026
+- Add, edit, complete, and delete tasks
+- Filter tasks by category
+- View Next, Today, Tomorrow, Overdue, and All Tasks
+- Navigate tasks by calendar month
+- Export dated tasks to an `.ics` calendar file
+- Assign High, Medium, Low, or no priority
 
-This project is the **upstream** for every team repository. Your team fetches it once, in
-Lab 5, and it gives you the structure below.
+## Team
 
-Everything lives in one directory, **Project/**. The warm-up exercise from Lab 5 and the
-term project are the same codebase at different stages — you evolve it, you do not start
-again.
+- Daniel — built the Today view and calendar view
+- Ali Abzakh — built task creation, categories, the Tomorrow view, and calendar navigation back to the task view
+- Noor — built the Overdue section and task updates
+- Joshua Mathew Byju — built Next-task selection, priorities, countdowns, and calendar export
+- Ananya Mishra (@ananyaMishra6875) — built completion, filtering, deletion, database connection handling, homepage performance, and the All Tasks view
 
-    Project/
-      README.md        what you are building and how it is marked
-      docs/            charter, requirements, test plan, test report
-      src/             your code
-      tests/           your tests
-      build/           anything generated (optional)
+## Setup
 
-Read Project/README.md as a team before you write anything.
+See [Project/HOW-TO-RUN.md](Project/HOW-TO-RUN.md) for installation, database configuration, and
+commands for running the application.
 
-## Deadlines
+## Testing
 
-All dates — charter, sprint reviews, final submission — are in **Part 3 of the SE 101
-Course Handbook** on Learn. No date appears anywhere in this repository, so that there is exactly
-one place to look and exactly one place to change.
+The automated tests are in [Project/tests](Project/tests). Database-backed tests use an isolated
+test database and are skipped when test database credentials are not configured.
+
+## License
+
+Team 12 has agreed to publish this project's original team-authored software and original
+documentation under the [MIT License](LICENSE).
+
+This MIT grant does not cover course-provided materials or third-party software and assets.
+Those materials remain subject to their original course or dependency licences.
